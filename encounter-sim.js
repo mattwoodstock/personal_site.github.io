@@ -73,6 +73,8 @@
     for (j = 0; j < this.NZ; j++) this.initPredator(j);
     var n2 = Math.round(p.frac2 * this.NP);
     for (i = 0; i < this.NP; i++) this.initPrey(i, i >= this.NP - n2 ? 2 : 1);
+    if (p.searchImage < 1 && n2 > 0)                 // first search image by availability
+      for (j = 0; j < this.NZ; j++) this.simg[j] = this.rng() < n2 / this.NP ? 2 : 1;
     this.t = 0; this.flashes = [];
     this.resetStats();
   };
