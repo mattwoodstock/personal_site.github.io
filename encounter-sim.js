@@ -323,6 +323,7 @@
             if (d < dbest) dbest = d;
           } else if (d < dbest) { dbest = d; jbest = j; ax = D[q3] / d; ay = D[q3 + 1] / d; az = D[q3 + 2] / d; }
         }
+        if (p.evasion === "attract") { ax = -ax; ay = -ay; az = -az; }   // attraction to gear, bait or light
         if (p.evasion === "optimal" && jbest >= 0) {
           var hx = this.ezh[3 * jbest], hy = this.ezh[3 * jbest + 1], hzz = this.ezh[3 * jbest + 2];
           var prj = ax * hx + ay * hy + az * hzz, qx = ax - prj * hx, qy = ay - prj * hy, qz = az - prj * hzz;

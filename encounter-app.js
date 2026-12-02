@@ -66,13 +66,14 @@
       { k: "nuCruise", label: "Cruise speed", unit: "× predator pursuit speed", min: 0, max: 1.5, step: 0.05, def: 0.75 },
       { k: "tauP", label: "Mean time between turns", unit: "time units", min: 0.25, max: 50, step: 0.25, def: 5 }] },
     { id: "flight", group: "Prey", title: "Flight", toggle: true, on: true,
-      desc: "Prey flee when a predator comes within their flight-initiation distance. Above 1, prey see the predator first and can avoid being detected.",
+      desc: "Prey react when a predator comes within their response distance. Above 1, prey see the predator first and can avoid being detected. Choose attraction to model prey drawn to baited gear, lights or fish-aggregating devices.",
       params: [
         { k: "nu", label: "Escape speed", unit: "× predator pursuit speed", min: 0.05, max: 1.5, step: 0.05, def: 0.75 },
         { k: "rho", label: "Flight-initiation distance", unit: "× R", min: 0.05, max: 3, step: 0.05, def: 1 },
         { k: "evasion", label: "Flight direction", type: "select", def: "weighted",
           options: [["weighted", "Away from all nearby predators"], ["nearest", "Away from the nearest predator"],
-                    ["optimal", "At the optimal angle to the predator's path (fountain)"]] }],
+                    ["optimal", "At the optimal angle to the predator's path (fountain)"],
+                    ["attract", "Toward the predator or gear (attraction to bait, light or FADs)"]] }],
       off: { evasion: "none", rho: 0 } },
     { id: "latency", group: "Prey", title: "Reaction latency", toggle: true, on: false,
       desc: "A threat must persist for this long before prey start to flee.",
@@ -144,7 +145,9 @@
     vigilance: { label: "Schooling prey that watch less in big groups", on: ["school", "vigilance"], v: { vigG: 0.5 } },
     switching: { label: "Two prey types with predator switching", on: ["types"] },
     lab: { label: "Laboratory trial: one predator, prey not replaced", on: ["depletion"], v: { NZ: 1 } },
-    gear: { label: "Passive collectors (ambush predators, fishing gear)", off: ["pursuit"], v: { uzCruise: 0.05, rc: 0.25, tauH: 0 } },
+    gear: { label: "Passive gear that fish avoid (gillnet)", off: ["pursuit"], v: { uzCruise: 0.05, rc: 0.25, tauH: 0, evasion: "nearest" } },
+    bait: { label: "Baited passive gear that attracts fish (trap, longline)", off: ["pursuit"], v: { uzCruise: 0.05, rc: 0.25, tauH: 0, evasion: "attract" } },
+    trawl: { label: "Towed gear (trawl) that fish avoid", off: ["pursuit"], v: { uzCruise: 1, tauZ: 50, rc: 0.25, tauH: 0, evasion: "nearest" } },
     planar: { label: "Flat (two-dimensional) habitat", v: { dims: 2 } }
   };
 
