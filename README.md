@@ -10,6 +10,7 @@ commit them, and GitHub Pages serves them as-is.
 | `index.html` | Home page: hero, about, education, research themes, software, publications |
 | `projects.html` | Projects page: the three themes with project cards |
 | `cv.html` | CV page: download button + inline PDF viewer |
+| `encounter-simulator.html` | Predator–prey Encounter Simulator page (uses `encounter-sim.js` for the model and `encounter-app.js` for the controls; no build step) |
 | `styles.css` | **All design and colors** (shared by every page) |
 | `app.js` | Small script: light/dark toggle and the email "Copy" button |
 | `images/headshot.png` | Your photo (keep this filename, or update it in the HTML) |

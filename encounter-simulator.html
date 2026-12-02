@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Encounter Simulator — Matthew S. Woodstock</title>
+<meta name="description" content="An interactive individual-based model of predators and prey: change how prey flee, school or hide and watch how predator encounter rates and functional responses respond.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.9 18.3 5.2 18.3 5.2c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.1 8-5.1H4l8 5.1zM4 8.2V18h16V8.2l-8 5.1-8-5.1z"/></symbol>
+  <symbol id="i-scholar" viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zM5 13.2v3.3C5 18.4 8.1 20 12 20s7-1.6 7-3.5v-3.3l-7 3.8-7-3.8z"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3V9zm6 0h3.8v1.7h.1c.5-.9 1.8-1.9 3.6-1.9 3.9 0 4.6 2.5 4.6 5.8V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.2 1.4-2.2 2.9V21H9V9z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6V2zm7 1.5V7h3.5L13 3.5zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15zm0-6h5v1.5H8V9z"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14V3zM5 5h5v2H5v12h12v-5h2v7H3V5h2z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-13V1h2v3h-2zm0 19v-3h2v3h-2zM4.2 5.6 2.1 3.5l1.4-1.4 2.1 2.1L4.2 5.6zm15.6 15.6-2.1-2.1 1.4-1.4 2.1 2.1-1.4 1.4zM1 11h3v2H1v-2zm19 0h3v2h-3v-2zM4.2 18.4l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1zm15.6-15.6 1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+</svg>
+
+<nav class="nav">
+  <div class="shell">
+    <a class="brand" href="index.html">Matthew S. Woodstock</a>
+    <div class="navlinks">
+      <a class="navlink" href="index.html#about">About</a>
+      <a class="navlink" href="projects.html">Projects</a>
+      <a class="navlink" href="index.html#publications">Publications</a>
+      <a class="navlink" href="cv.html">CV</a>
+      <a class="navlink" href="index.html#contact">Contact</a>
+      <button class="iconbtn" id="themeToggle" aria-label="Toggle light and dark theme" title="Toggle theme"><svg class="ic"><use href="#i-moon"/></svg></button>
+    </div>
+  </div>
+</nav>
+
+<header class="pagehead">
+  <div class="shell">
+    <div class="eyebrow">Interactive tool</div>
+    <h1>Predator–Prey Encounter Simulator</h1>
+    <p>How does prey behaviour change how fast predators eat? Adjust how prey flee, school or hide, and how predators search, turn, strike and digest, then watch the encounters unfold and measure the predator's functional response, all in your web browser.</p>
+    <div class="cta">
+      <a class="btn solid" href="#simulator">Open the simulator</a>
+      <a class="btn ghost" href="https://github.com/mattwoodstock/EncounterRates" target="_blank" rel="noopener"><svg class="ic"><use href="#i-github"/></svg>Model code on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section class="block" id="simulator">
+  <div class="shell">
+    <div class="eyebrow">Simulator</div>
+    <h2 class="h2">Watch predators search, chase and strike</h2>
+    <div class="sim">
+      <div>
+        <div class="sim-stage">
+          <canvas id="sim-canvas" role="img" aria-label="Animated view from above of predators chasing prey in a periodic volume"></canvas>
+          <div class="sim-bar">
+            <button class="btn solid" id="b-play">Pause</button>
+            <button class="btn ghost" id="b-reset">Restart</button>
+            <button class="btn ghost" id="b-seed">New random start</button>
+            <label for="c-speed">Speed <input type="range" id="c-speed" min="1" max="30" step="1" value="4"></label>
+          </div>
+          <div class="sim-legend">
+            <span><i style="background:var(--fg)"></i>predator (ring = detection distance; grey = handling)</span>
+            <span><i style="background:var(--accent)"></i>prey</span>
+            <span><i style="background:var(--coral)"></i>fleeing prey</span>
+            <span><i style="border:1px solid var(--muted)"></i>prey in a refuge</span>
+          </div>
+        </div>
+        <p class="muted small-note" style="margin-top:.8rem">View from above of a cube of space that wraps around at its edges; fainter prey are deeper. Distances are in predator detection distances, and time is in time units (the time a predator takes to swim one detection distance at full speed).</p>
+      </div>
+
+      <div class="sim-panel">
+        <div class="ctl">
+          <label for="c-preset">Start from a scenario</label>
+          <select id="c-preset">
+            <option value="baseline">Baseline: prey flee when the predator sees them</option>
+            <option value="blind">Prey never react</option>
+            <option value="early">Prey flee early (twice the predator's detection distance)</option>
+            <option value="fast">Fast prey (escape speed 0.9)</option>
+            <option value="refuge">Refuges with 10 places</option>
+            <option value="school">Schooling prey</option>
+            <option value="confusion">Schooling prey that confuse predators</option>
+            <option value="turning">Realistic turning (wide predator, agile prey)</option>
+            <option value="fountain">Fountain escape against a slow-turning predator</option>
+            <option value="sated">Predators that fill up (gut holds 3 prey)</option>
+            <option value="planar">Flat (two-dimensional) habitat</option>
+            <option value="custom" hidden>Custom</option>
+          </select>
+        </div>
+
+        <div class="sim-read" aria-live="polite">
+          <div><b id="r-f">–</b><span>captures / predator / time unit</span></div>
+          <div><b id="r-p">–</b><span>chases ending in capture</span></div>
+          <div><b id="r-tp">–</b><span>mean chase length (time units)</span></div>
+          <div><b id="r-beta">–</b><span>encounter rate ÷ no-behaviour value</span></div>
+          <div><b id="r-budget">–</b><span>predator time searching / chasing / handling</span></div>
+          <div><b id="r-flee">–</b><span>prey time spent fleeing</span></div>
+          <div><b id="r-cap">–</b><span>captures since last change</span></div>
+          <div><b id="r-T">–</b><span>time units since last change</span></div>
+        </div>
+        <p class="muted" style="font-size:.8rem;margin:0" id="r-n"></p>
+
+        <details open>
+          <summary>Prey escape</summary>
+          <div class="ctl"><label for="c-nu">Escape speed (× predator speed)</label><output id="c-nu-v"></output><input type="range" id="c-nu"></div>
+          <div class="ctl"><label for="c-rho">Flight-initiation distance (× predator detection distance)</label><output id="c-rho-v"></output><input type="range" id="c-rho"><span class="hint">Above 1, prey see the predator first and can avoid being detected.</span></div>
+          <div class="ctl"><label for="c-evasion">Flight direction</label>
+            <select id="c-evasion"><option value="weighted">Away from all nearby predators</option><option value="nearest">Away from the nearest predator</option><option value="optimal">At the optimal angle to the predator's path (fountain)</option></select></div>
+          <div class="ctl"><label for="c-protean">Erratic (protean) escape</label><output id="c-protean-v"></output><input type="range" id="c-protean"></div>
+          <div class="ctl"><label for="c-turnRp">Prey turning radius</label><output id="c-turnRp-v"></output><input type="range" id="c-turnRp"></div>
+        </details>
+
+        <details>
+          <summary>Schools and refuges</summary>
+          <label class="chk"><input type="checkbox" id="c-school"> Prey school (align with and stay near neighbours)</label>
+          <label class="chk"><input type="checkbox" id="c-cohesive"> Schools stay together while fleeing</label>
+          <label class="chk"><input type="checkbox" id="c-alarm"> Alarm spreads through the school</label>
+          <div class="ctl"><label for="c-confusion">Confusion effect</label><output id="c-confusion-v"></output><input type="range" id="c-confusion"><span class="hint">Strike success falls with the number of prey near the target.</span></div>
+          <div class="ctl"><label for="c-flash">Flash expansion distance</label><output id="c-flash-v"></output><input type="range" id="c-flash"><span class="hint">Within this distance, schooling prey scatter instead of fleeing together.</span></div>
+          <div class="ctl"><label for="c-refuge">Refuge places</label><output id="c-refuge-v"></output><input type="range" id="c-refuge"><span class="hint">Threatened prey hide for 5 time units if a place is free.</span></div>
+        </details>
+
+        <details>
+          <summary>Predators</summary>
+          <div class="ctl"><label for="c-NZ">Number of predators</label><output id="c-NZ-v"></output><input type="range" id="c-NZ"></div>
+          <div class="ctl"><label for="c-tauH">Handling time (time units)</label><output id="c-tauH-v"></output><input type="range" id="c-tauH"></div>
+          <div class="ctl"><label for="c-strike">Strike success</label><output id="c-strike-v"></output><input type="range" id="c-strike"><span class="hint">A missed strike costs the predator 1 time unit.</span></div>
+          <div class="ctl"><label for="c-turnRz">Predator turning radius</label><output id="c-turnRz-v"></output><input type="range" id="c-turnRz"></div>
+          <div class="ctl"><label for="c-gut">Gut capacity (prey)</label>
+            <select id="c-gut"><option value="inf">Unlimited</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></div>
+          <div class="ctl"><label for="c-digest">Time to digest one prey (time units)</label><output id="c-digest-v"></output><input type="range" id="c-digest"></div>
+        </details>
+
+        <details>
+          <summary>Environment</summary>
+          <div class="ctl"><label for="c-density">Prey density (per detection-radius volume)</label><output id="c-density-v"></output><input type="range" id="c-density"></div>
+          <div class="ctl"><label for="c-dims">Habitat</label>
+            <select id="c-dims"><option value="3">Open water (three-dimensional)</option><option value="2">Flat (two-dimensional)</option></select></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block tint">
+  <div class="shell">
+    <div class="eyebrow">Functional response</div>
+    <h2 class="h2">How does intake change with prey density?</h2>
+    <p class="lead" style="margin-bottom:1.2rem">A density sweep runs the current settings at eight prey densities and fits a type II functional response, f = a·n / (1 + a·h·n). Change one behaviour and sweep again to see whether it changes the attack rate <em>a</em> (the initial slope), the effective handling time <em>h</em> (which sets the plateau) or the shape of the curve. When points fall systematically below the line at low density and above it in the middle, as with refuges, the response is sigmoid (type III) rather than type II.</p>
+    <div class="fr-wrap">
+      <div>
+        <canvas id="fr-canvas" role="img" aria-label="Functional response curves from density sweeps"></canvas>
+        <div class="progress"><div id="fr-progress"></div></div>
+        <p class="muted" style="font-size:.84rem;margin:.4rem 0 0" id="fr-status">Each sweep takes from a few seconds to about a minute, depending on your settings.</p>
+      </div>
+      <div>
+        <div class="sim-bar" style="margin-top:0">
+          <button class="btn solid" id="b-sweep">Run density sweep</button>
+          <button class="btn ghost" id="b-clear">Clear curves</button>
+        </div>
+        <div class="ctl" style="margin-top:.8rem"><label for="c-sweepT">Time per density</label>
+          <select id="c-sweepT"><option value="50">Quick (50 time units)</option><option value="150">Precise (150 time units)</option></select></div>
+        <table class="fr-table">
+          <thead><tr><th></th><th>Settings</th><th>a</th><th>h</th><th>max intake</th></tr></thead>
+          <tbody id="fr-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="shell">
+    <div class="eyebrow">How it works</div>
+    <h2 class="h2">An individual-based model of encounter and capture</h2>
+    <div class="grid g3">
+      <div class="card theme">
+        <div class="tnum">Detect and pursue</div>
+        <h3>Predators</h3>
+        <p>Predators search with a correlated random walk, chase the nearest prey within their detection distance and strike on contact. Captures are detected along each step's path, so results do not depend on the time step. Handling, missed strikes, turning limits and a full gut all take predators out of the hunt.</p>
+      </div>
+      <div class="card theme t2">
+        <div class="tnum">Flee, school or hide</div>
+        <h3>Prey</h3>
+        <p>Prey flee when a predator comes within their flight-initiation distance. They can school, pass alarm to neighbours, confuse a striking predator, scatter in a flash expansion, escape at the optimal angle, or hide in a limited number of refuges.</p>
+      </div>
+      <div class="card theme t3">
+        <div class="tnum">Measure</div>
+        <h3>Functional response</h3>
+        <p>Without behaviour, the model reproduces the mass-action encounter rate. With behaviour, it shows which traits change the attack rate, which change handling time and which change the shape of the curve, such as refuges producing a sigmoid (type III) response.</p>
+      </div>
+    </div>
+    <p class="muted small-note" style="margin-top:1.2rem">This page runs a JavaScript version of the core rules of the EncounterABM model for exploration and teaching. Results reported in the accompanying manuscript come from the Julia model on <a href="https://github.com/mattwoodstock/EncounterRates" target="_blank" rel="noopener">GitHub</a>, against which this version was checked.</p>
+  </div>
+</section>
+
+<footer class="foot" id="contact">
+  <div class="shell">
+    <div>
+      <h2>Get in touch</h2>
+      <p>I am always glad to discuss collaborations, grants, or access to any of my papers. Students interested in quantitative ecology and ecosystem modeling are welcome to reach out.</p>
+      <div class="contactrow">
+        <svg class="ic"><use href="#i-mail"/></svg>
+        <a href="mailto:msw200@miami.edu" id="email">msw200@miami.edu</a>
+        <button class="copybtn" id="copyEmail">Copy</button>
+      </div>
+      <div class="sociallinks">
+        <a href="https://scholar.google.com/citations?user=ANNUgHsAAAAJ&hl=en" aria-label="Google Scholar" target="_blank" rel="noopener"><svg class="ic"><use href="#i-scholar"/></svg></a>
+        <a href="https://github.com/mattwoodstock" aria-label="GitHub" target="_blank" rel="noopener"><svg class="ic"><use href="#i-github"/></svg></a>
+        <a href="https://www.linkedin.com/in/matt-woodstock-ph-d-11556269/" aria-label="LinkedIn" target="_blank" rel="noopener"><svg class="ic"><use href="#i-linkedin"/></svg></a>
+      </div>
+    </div>
+    <div>
+      <div class="eyebrow" style="color:#86d6de">Based at</div>
+      <p style="margin-top:.5rem">Cooperative Institute for Marine and Atmospheric Studies<br>Rosenstiel School of Marine, Atmospheric, and Earth Science<br>4600 Rickenbacker Causeway<br>Miami, FL 33149, USA</p>
+      <p class="small">© 2026 Matthew S. Woodstock</p>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script src="encounter-sim.js"></script>
+<script src="encounter-app.js"></script>
+
+</body>
+</html>
