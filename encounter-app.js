@@ -1,153 +1,374 @@
-/* User interface for the predator–prey encounter simulator (encounter-sim.js). */
+/* User interface for the predator–prey encounter simulator (encounter-sim.js).
+ * Every mechanism is a module with an on/off switch; every value has a suggested default. */
 (function () {
   "use strict";
   var ES = window.EncounterSim;
   var $ = function (id) { return document.getElementById(id); };
 
-  // ---------- controls ----------
-  // [id, param, kind, min, max, step, structural, format]
-  var CONTROLS = [
-    ["c-nu", "nu", "range", 0, 1.2, 0.05, false, 2],
-    ["c-rho", "rho", "range", 0, 2.5, 0.05, false, 2],
-    ["c-evasion", "evasion", "select"],
-    ["c-protean", "protean", "range", 0, 2, 0.1, false, 1],
-    ["c-turnRp", "turnRp", "range", 0, 0.2, 0.01, false, 2],
-    ["c-school", "school", "check", 0, 0, 0, true],
-    ["c-cohesive", "cohesive", "check"],
-    ["c-alarm", "alarm", "check", 0, 0, 0, true],
-    ["c-confusion", "confusion", "range", 0, 2, 0.25, false, 2],
-    ["c-flash", "flashRadius", "range", 0, 0.5, 0.05, false, 2],
-    ["c-refuge", "refugeSlots", "range", 0, 100, 5, false, 0],
-    ["c-NZ", "NZ", "range", 1, 60, 1, true, 0],
-    ["c-tauH", "tauH", "range", 0, 20, 0.5, false, 1],
-    ["c-strike", "strike", "range", 0.1, 1, 0.05, false, 2],
-    ["c-turnRz", "turnRz", "range", 0, 1, 0.05, false, 2],
-    ["c-gut", "gutCap", "select"],
-    ["c-digest", "digestTime", "range", 0, 50, 5, false, 0],
-    ["c-density", "density", "log", -2, 0.3, 0.05, true, 3],
-    ["c-dims", "dims", "select", 0, 0, 0, true]
+  // ---------- model description ----------
+  // Module: id, group, title, desc, toggle (has switch), on (default), structural (restart when
+  // switched), params, off (simulation values when switched off), set (values when switched on).
+  // Param: k, label, min, max, step, def, unit, log, type ("select" | "check"), options, structural.
+  var MODULES = [
+    { id: "space", group: "Population and space", title: "Arena and population", toggle: false, params: [
+      { k: "density", label: "Prey density", unit: "prey per R³", min: 0.005, max: 2, step: 0.01, def: 0.1, log: true, structural: true },
+      { k: "NZ", label: "Number of predators", min: 0, max: 80, step: 1, def: 20, structural: true },
+      { k: "L", label: "Arena side", unit: "R", min: 4, max: 20, step: 1, def: 10, structural: true },
+      { k: "dims", label: "Habitat", type: "select", def: 3, structural: true,
+        options: [[3, "Open water (three-dimensional)"], [2, "Flat (two-dimensional)"]] }] },
+    { id: "depletion", group: "Population and space", title: "Prey depletion", toggle: true, on: false,
+      desc: "Captured prey are removed instead of replaced, as in laboratory feeding trials. Restart to refill the arena.",
+      params: [], off: { replacePrey: true }, set: { replacePrey: false } },
+    { id: "types", group: "Population and space", title: "Two prey types and predator switching", toggle: true, on: false, structural: true,
+      desc: "Prey come in two identical types (type 2 drawn in gold). Predators detect the type they ate last at full distance and the other type at a reduced distance (a search image).",
+      params: [
+        { k: "frac2", label: "Proportion of type 2", min: 0.05, max: 0.95, step: 0.05, def: 0.5, structural: true },
+        { k: "searchImage", label: "Detection distance for the other type", unit: "× R", min: 0.1, max: 1, step: 0.05, def: 0.5 }],
+      off: { frac2: 0, searchImage: 1 } },
+
+    { id: "search", group: "Predators", title: "Search", toggle: false, params: [
+      { k: "uzCruise", label: "Search speed", unit: "× pursuit speed", min: 0.05, max: 1, step: 0.05, def: 1 },
+      { k: "tauZ", label: "Mean time between turns", unit: "time units", min: 0.25, max: 50, step: 0.25, def: 5, hint: "Large values give near straight-line search." }] },
+    { id: "pursuit", group: "Predators", title: "Pursuit", toggle: true, on: true,
+      desc: "Predators chase the nearest prey they detect. Switched off, predators are passive collectors, like ambush predators or fishing gear.",
+      params: [], off: { pursuit: false }, set: { pursuit: true } },
+    { id: "intercept", group: "Predators", title: "Interception pursuit", toggle: true, on: false,
+      desc: "Predators aim at where the prey will be, rather than where it is.", params: [], off: { intercept: false }, set: { intercept: true } },
+    { id: "chase", group: "Predators", title: "Chase endurance", toggle: true, on: false,
+      desc: "Predators give up a chase that lasts too long and must recover before chasing again.",
+      params: [
+        { k: "burstZ", label: "Longest chase", unit: "time units", min: 0.25, max: 20, step: 0.25, def: 3 },
+        { k: "restZ", label: "Recovery after giving up", unit: "time units", min: 0, max: 30, step: 0.5, def: 5 }],
+      off: { burstZ: Infinity, restZ: 0 } },
+    { id: "turnZ", group: "Predators", title: "Turning radius", toggle: true, on: false,
+      desc: "Predators cannot turn on the spot: each step they turn at most their speed divided by this radius.",
+      params: [{ k: "turnRz", label: "Minimum turning radius", unit: "R", min: 0.01, max: 1, step: 0.01, def: 0.3 }], off: { turnRz: 0 } },
+    { id: "capture", group: "Predators", title: "Capture and handling", toggle: false, params: [
+      { k: "rc", label: "Capture (strike) distance", unit: "R", min: 0.01, max: 0.3, step: 0.01, def: 0.05 },
+      { k: "tauH", label: "Handling time", unit: "time units", min: 0, max: 20, step: 0.5, def: 2 }] },
+    { id: "swept", group: "Predators", title: "Continuous-time capture test", toggle: true, on: true,
+      desc: "Detects contacts anywhere along each step's path. Switched off, contacts are checked only at the end of each step, which misses fast encounters.",
+      params: [], off: { swept: false }, set: { swept: true } },
+    { id: "strike", group: "Predators", title: "Strike success", toggle: true, on: false,
+      desc: "Not every strike at contact succeeds. A missed strike lets the prey escape and pauses the predator.",
+      params: [
+        { k: "strike", label: "Probability a strike succeeds", min: 0.05, max: 1, step: 0.05, def: 0.5 },
+        { k: "restMiss", label: "Pause after a miss", unit: "time units", min: 0, max: 5, step: 0.25, def: 1 }],
+      off: { strike: 1, restMiss: 0 } },
+    { id: "satiation", group: "Predators", title: "Satiation", toggle: true, on: false,
+      desc: "Each capture fills the gut; predators ignore prey when the gut cannot take one more.",
+      params: [
+        { k: "gutCap", label: "Gut capacity", unit: "prey", min: 1, max: 10, step: 1, def: 3 },
+        { k: "digestTime", label: "Time to digest one prey", unit: "time units", min: 1, max: 100, step: 1, def: 20 }],
+      off: { gutCap: Infinity, digestTime: 0 } },
+
+    { id: "preymove", group: "Prey", title: "Cruising", toggle: false, params: [
+      { k: "nuCruise", label: "Cruise speed", unit: "× predator pursuit speed", min: 0, max: 1.5, step: 0.05, def: 0.75 },
+      { k: "tauP", label: "Mean time between turns", unit: "time units", min: 0.25, max: 50, step: 0.25, def: 5 }] },
+    { id: "flight", group: "Prey", title: "Flight", toggle: true, on: true,
+      desc: "Prey flee when a predator comes within their flight-initiation distance. Above 1, prey see the predator first and can avoid being detected.",
+      params: [
+        { k: "nu", label: "Escape speed", unit: "× predator pursuit speed", min: 0.05, max: 1.5, step: 0.05, def: 0.75 },
+        { k: "rho", label: "Flight-initiation distance", unit: "× R", min: 0.05, max: 3, step: 0.05, def: 1 },
+        { k: "evasion", label: "Flight direction", type: "select", def: "weighted",
+          options: [["weighted", "Away from all nearby predators"], ["nearest", "Away from the nearest predator"],
+                    ["optimal", "At the optimal angle to the predator's path (fountain)"]] }],
+      off: { evasion: "none", rho: 0 } },
+    { id: "latency", group: "Prey", title: "Reaction latency", toggle: true, on: false,
+      desc: "A threat must persist for this long before prey start to flee.",
+      params: [{ k: "reactDelay", label: "Latency", unit: "time units", min: 0.05, max: 3, step: 0.05, def: 0.25 }], off: { reactDelay: 0 } },
+    { id: "protean", group: "Prey", title: "Erratic (protean) escape", toggle: true, on: false,
+      desc: "A random direction is added to the flight direction every step.",
+      params: [{ k: "protean", label: "Weight of the random direction", min: 0.1, max: 3, step: 0.1, def: 1 }], off: { protean: 0 } },
+    { id: "burstP", group: "Prey", title: "Burst endurance", toggle: true, on: false,
+      desc: "Prey can flee at escape speed only for a limited time, then must recover at cruise speed. Matters most when cruise speed is below escape speed.",
+      params: [
+        { k: "burstP", label: "Longest flight at escape speed", unit: "time units", min: 0.25, max: 20, step: 0.25, def: 1 },
+        { k: "restP", label: "Recovery", unit: "time units", min: 0, max: 50, step: 0.5, def: 10 }],
+      off: { burstP: Infinity, restP: 0 } },
+    { id: "turnP", group: "Prey", title: "Turning radius", toggle: true, on: false,
+      desc: "Prey turn at most their speed divided by this radius each step.",
+      params: [{ k: "turnRp", label: "Minimum turning radius", unit: "R", min: 0.005, max: 0.3, step: 0.005, def: 0.03 }], off: { turnRp: 0 } },
+    { id: "vigilance", group: "Prey", title: "Vigilance (many eyes)", toggle: true, on: false,
+      desc: "Prey watch for predators only part of the time, and less often when they have more neighbours. Non-vigilant prey miss approaching predators.",
+      params: [
+        { k: "vigG", label: "Decline of vigilance with neighbours, g", unit: "in 1/(1 + g·k)", min: 0.1, max: 10, step: 0.1, def: 2 },
+        { k: "vigR", label: "Neighbour distance", unit: "R", min: 0.1, max: 1, step: 0.05, def: 0.4 },
+        { k: "vigTau", label: "Mean time between scans", unit: "time units", min: 0.1, max: 10, step: 0.1, def: 1 }],
+      off: { vigG: 0 } },
+
+    { id: "refuge", group: "Groups and refuges", title: "Refuges", toggle: true, on: false,
+      desc: "Threatened prey hide (invisible and safe) for a while. A fixed number of places protects a large share of prey when prey are scarce, which can make the response sigmoid (type III).",
+      params: [
+        { k: "refugeType", label: "Refuge type", type: "select", def: "number",
+          options: [["number", "Fixed number of places"], ["proportion", "Fixed proportion of threatened prey"]] },
+        { k: "refugeSlots", label: "Number of places", min: 1, max: 200, step: 1, def: 10 },
+        { k: "refugeFrac", label: "Proportion that hide", min: 0.05, max: 1, step: 0.05, def: 0.5 },
+        { k: "refugeTime", label: "Time spent hiding", unit: "time units", min: 0.5, max: 50, step: 0.5, def: 5 }],
+      off: { refugeSlots: 0, refugeFrac: 0 } },
+    { id: "school", group: "Groups and refuges", title: "Schooling", toggle: true, on: false,
+      desc: "Prey avoid very close neighbours, align with nearby ones and move toward more distant ones (zonal model).",
+      params: [
+        { k: "cohesive", label: "School stays together while fleeing", type: "check", def: true },
+        { k: "rRep", label: "Repulsion distance", unit: "R", min: 0.01, max: 0.2, step: 0.01, def: 0.05 },
+        { k: "rOri", label: "Alignment distance", unit: "R", min: 0.05, max: 0.5, step: 0.01, def: 0.15 },
+        { k: "rAtt", label: "Attraction distance", unit: "R", min: 0.1, max: 1, step: 0.05, def: 0.4 }],
+      off: { school: false }, set: { school: true } },
+    { id: "alarm", group: "Groups and refuges", title: "Alarm spreads through the group", toggle: true, on: false,
+      desc: "Prey flee with neighbours that are fleeing, so an escape wave spreads ahead of the predator (Trafalgar effect).",
+      params: [{ k: "alarmMemory", label: "How long an alarm keeps spreading", unit: "time units", min: 0.05, max: 5, step: 0.05, def: 0.5 }],
+      off: { alarm: false }, set: { alarm: true } },
+    { id: "confusion", group: "Groups and refuges", title: "Confusion effect", toggle: true, on: false,
+      desc: "Strike success is divided by 1 + c(k − 1), where k is the number of prey near the target.",
+      params: [
+        { k: "confusion", label: "Strength, c", min: 0.1, max: 5, step: 0.1, def: 1 },
+        { k: "confusionRadius", label: "Distance counted around the target", unit: "R", min: 0.05, max: 1, step: 0.05, def: 0.3 }],
+      off: { confusion: 0 } },
+    { id: "flash", group: "Groups and refuges", title: "Flash expansion", toggle: true, on: false,
+      desc: "Schooling prey this close to a predator scatter instead of fleeing together.",
+      params: [{ k: "flashRadius", label: "Distance", unit: "R", min: 0.05, max: 1, step: 0.05, def: 0.3 }], off: { flashRadius: 0 } }
   ];
 
   var PRESETS = {
-    baseline: {},
-    blind: { rho: 0 },
-    early: { rho: 2 },
-    fast: { nu: 0.9 },
-    refuge: { refugeSlots: 10 },
-    school: { school: true },
-    confusion: { school: true, confusion: 1, strike: 1 },
-    turning: { turnRz: 0.3, turnRp: 0.03 },
-    fountain: { evasion: "optimal", turnRz: 0.3, turnRp: 0.03 },
-    sated: { gutCap: 3, digestTime: 20 },
-    planar: { dims: 2 }
+    baseline: { label: "Baseline: prey flee when the predator sees them" },
+    blind: { label: "Prey never react", off: ["flight"] },
+    early: { label: "Prey flee early (twice the detection distance)", v: { rho: 2 } },
+    fast: { label: "Fast prey (escape speed 0.9)", v: { nu: 0.9 } },
+    refuge: { label: "Refuges with 10 places", on: ["refuge"] },
+    refugeProp: { label: "Refuges for half of threatened prey", on: ["refuge"], v: { refugeType: "proportion" } },
+    school: { label: "Schooling prey", on: ["school"] },
+    schoolFull: { label: "Schools with alarm, confusion and flash expansion", on: ["school", "alarm", "confusion", "flash", "strike"], v: { strike: 1 } },
+    turning: { label: "Realistic turning (wide predator, agile prey)", on: ["turnZ", "turnP"] },
+    fountain: { label: "Fountain escape against a slow-turning predator", on: ["turnZ", "turnP", "chase"], v: { evasion: "optimal" } },
+    sated: { label: "Predators that fill up (gut holds 3 prey)", on: ["satiation"] },
+    vigilance: { label: "Schooling prey that watch less in big groups", on: ["school", "vigilance"], v: { vigG: 0.5 } },
+    switching: { label: "Two prey types with predator switching", on: ["types"] },
+    lab: { label: "Laboratory trial: one predator, prey not replaced", on: ["depletion"], v: { NZ: 1 } },
+    gear: { label: "Passive collectors (ambush predators, fishing gear)", off: ["pursuit"], v: { uzCruise: 0.05, rc: 0.25, tauH: 0 } },
+    planar: { label: "Flat (two-dimensional) habitat", v: { dims: 2 } }
   };
-  var LABELS = {
-    nu: "escape speed", rho: "flight distance", evasion: "flight rule", protean: "protean",
-    turnRp: "prey turn radius", school: "schooling", cohesive: "cohesive flight", alarm: "alarm",
-    confusion: "confusion", flashRadius: "flash expansion", refugeSlots: "refuges", NZ: "predators",
-    tauH: "handling", strike: "strike success", turnRz: "predator turn radius", gutCap: "gut capacity",
-    digestTime: "digestion", density: "density", dims: "space"
-  };
-  var BASE = { nu: 0.75, rho: 1, evasion: "weighted", protean: 0, turnRp: 0, school: false, cohesive: true,
-               alarm: false, confusion: 0, flashRadius: 0, refugeSlots: 0, NZ: 20, tauH: 2, strike: 1,
-               turnRz: 0, gutCap: Infinity, digestTime: 0, density: 0.1, dims: 3 };
 
-  var params = {}, k;
-  for (k in BASE) params[k] = BASE[k];
-  var seed = 1, sim = null, running = true, sweeping = false;
-
-  function fmt(v, d) {
-    if (v === Infinity) return "∞";
-    if (typeof v === "number") return d === 3 ? (v < 0.1 ? v.toFixed(3) : v < 1 ? v.toFixed(2) : v.toFixed(1)) : v.toFixed(d);
-    return v;
-  }
-
-  function readControl(c) {
-    var el = $(c[0]);
-    if (c[2] === "check") return el.checked;
-    if (c[2] === "select") {
-      if (c[1] === "dims") return +el.value;
-      if (c[1] === "gutCap") return el.value === "inf" ? Infinity : +el.value;
-      return el.value;
-    }
-    if (c[2] === "log") return Math.pow(10, +el.value);
-    return +el.value;
-  }
-  function writeControl(c, v) {
-    var el = $(c[0]);
-    if (c[2] === "check") el.checked = !!v;
-    else if (c[2] === "select") el.value = (c[1] === "gutCap" && v === Infinity) ? "inf" : String(v);
-    else if (c[2] === "log") el.value = Math.log10(v);
-    else el.value = v;
-    showValue(c, v);
-  }
-  function showValue(c, v) {
-    var out = $(c[0] + "-v");
-    if (!out) return;
-    if (c[1] === "rho" && v === 0) out.textContent = "never react";
-    else if ((c[1] === "turnRz" || c[1] === "turnRp") && v === 0) out.textContent = "instant";
-    else if (c[1] === "refugeSlots" && v === 0) out.textContent = "none";
-    else if (c[1] === "digestTime" && v === 0) out.textContent = "instant";
-    else out.textContent = fmt(v, c[7]);
-  }
-
-  function newSim() {
-    var o = {}; for (var key in params) o[key] = params[key];
-    o.seed = seed;
-    sim = new ES.Sim(o);
-    for (var w = 0; w < 200; w++) sim.step();   // short burn-in so the view starts in motion
-    sim.resetStats();
-  }
-
-  CONTROLS.forEach(function (c) {
-    var el = $(c[0]);
-    writeControl(c, params[c[1]]);
-    el.addEventListener("input", function () {
-      var v = readControl(c);
-      params[c[1]] = v; showValue(c, v);
-      $("c-preset").value = "custom";
-      if (c[6]) newSim(); else { sim.p[c[1]] = v; sim.resetStats(); }
+  // ---------- state ----------
+  var state = { on: {}, v: {} };
+  function setDefaults() {
+    MODULES.forEach(function (m) {
+      if (m.toggle) state.on[m.id] = !!m.on;
+      m.params.forEach(function (q) { state.v[q.k] = q.def; });
     });
+  }
+  setDefaults();
+
+  function toSim() {
+    var p = {}, k;
+    for (k in ES.DEFAULTS) p[k] = ES.DEFAULTS[k];
+    MODULES.forEach(function (m) { m.params.forEach(function (q) { if (q.k in p) p[q.k] = state.v[q.k]; }); });
+    MODULES.forEach(function (m) {
+      if (!m.toggle) return;
+      var src = state.on[m.id] ? m.set : m.off;
+      if (src) for (var key in src) p[key] = src[key];
+    });
+    if (state.on.refuge) {
+      if (state.v.refugeType === "number") p.refugeFrac = 0; else p.refugeSlots = 0;
+    }
+    return p;
+  }
+
+  // ---------- controls ----------
+  function fmt(v, q) {
+    if (v === Infinity) return "∞";
+    if (typeof v !== "number") return String(v);
+    var d = q && q.step ? Math.max(0, Math.min(3, -Math.floor(Math.log10(q.step) + 1e-9))) : 2;
+    if (q && q.log) d = v < 0.1 ? 3 : v < 1 ? 2 : 1;
+    return v.toFixed(d);
+  }
+  function el(tag, attrs, html) {
+    var e = document.createElement(tag);
+    for (var a in attrs || {}) e.setAttribute(a, attrs[a]);
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  var inputs = {}, toggles = {}, bodies = {};
+
+  function buildControls() {
+    var host = $("controls"), groups = {};
+    MODULES.forEach(function (m) {
+      if (!groups[m.group]) {
+        var h = el("div", { "class": "ctl-group" }, "<h3>" + m.group + "</h3>");
+        host.appendChild(h); groups[m.group] = h;
+      }
+      var det = el("details", { "class": "mod" + (m.toggle ? "" : " fixed") });
+      if (m.id === "space" || m.id === "flight") det.open = true;
+      var sum = el("summary");
+      if (m.toggle) {
+        var sw = el("input", { type: "checkbox", "class": "switch", "aria-label": "Switch " + m.title + " on or off" });
+        sw.addEventListener("click", function (ev) { ev.stopPropagation(); });
+        sw.addEventListener("change", function () {
+          state.on[m.id] = sw.checked; reflect(m); markCustom();
+          if (m.structural) newSim(); else applyLive();
+        });
+        toggles[m.id] = sw; sum.appendChild(sw);
+      }
+      sum.appendChild(el("span", { "class": "mod-title" }, m.title));
+      if (m.toggle) sum.appendChild(el("span", { "class": "mod-state", id: "state-" + m.id }));
+      det.appendChild(sum);
+      var body = el("div", { "class": "mod-body" });
+      if (m.desc) body.appendChild(el("p", { "class": "mod-desc" }, m.desc));
+      m.params.forEach(function (q) { body.appendChild(paramRow(m, q)); });
+      bodies[m.id] = body; det.appendChild(body);
+      groups[m.group].appendChild(det);
+    });
+  }
+
+  function paramRow(m, q) {
+    var row = el("div", { "class": "prow" }), id = "p-" + q.k;
+    var lab = el("label", { "for": id }, q.label + (q.unit ? ' <span class="unit">(' + q.unit + ")</span>" : ""));
+    row.appendChild(lab);
+    var reset = el("button", { type: "button", "class": "rst", title: "Reset to the suggested default (" + fmt(q.def, q) + ")" },
+                   "↺ " + (q.type === "select" ? "" : fmt(q.def, q)));
+    if (q.type === "select") {
+      var sel = el("select", { id: id });
+      q.options.forEach(function (o) { sel.appendChild(el("option", { value: o[0] }, o[1])); });
+      sel.addEventListener("change", function () { set(q, isNaN(+sel.value) ? sel.value : +sel.value); });
+      row.appendChild(sel); row.appendChild(reset);
+      inputs[q.k] = { show: function (v) { sel.value = String(v); } };
+    } else if (q.type === "check") {
+      var cb = el("input", { type: "checkbox", id: id });
+      cb.addEventListener("change", function () { set(q, cb.checked); });
+      row.classList.add("check"); row.insertBefore(cb, lab); row.appendChild(reset);
+      inputs[q.k] = { show: function (v) { cb.checked = !!v; } };
+    } else {
+      var toS = q.log ? function (v) { return Math.log10(v); } : function (v) { return v; };
+      var fromS = q.log ? function (s) { return +Math.pow(10, s).toPrecision(3); } : function (s) { return +s; };
+      var rng = el("input", { type: "range", min: toS(q.min), max: toS(q.max), step: q.log ? 0.01 : q.step, "aria-label": q.label });
+      var num = el("input", { type: "number", id: id, min: q.min, max: q.max, step: q.log ? "any" : q.step, "class": "num" });
+      rng.addEventListener("input", function () { num.value = fmt(fromS(rng.value), q); set(q, fromS(rng.value), true); });
+      rng.addEventListener("change", function () { set(q, fromS(rng.value)); });
+      num.addEventListener("change", function () {
+        var v = Math.min(q.max, Math.max(q.min, +num.value)); if (isNaN(v)) v = q.def;
+        set(q, v);
+      });
+      var line = el("div", { "class": "pline" });
+      line.appendChild(rng); line.appendChild(num); line.appendChild(reset);
+      row.appendChild(line);
+      inputs[q.k] = { show: function (v) { rng.value = toS(v); num.value = fmt(v, q); } };
+    }
+    reset.addEventListener("click", function () { set(q, q.def); });
+    if (q.hint) row.appendChild(el("span", { "class": "hint" }, q.hint));
+    return row;
+  }
+
+  var pending = null;
+  function set(q, v, dragging) {
+    state.v[q.k] = v; inputs[q.k].show(v); markCustom();
+    if (q.k === "refugeType") reflectAll();
+    if (q.structural) {                       // restart, but not on every slider tick
+      clearTimeout(pending);
+      pending = setTimeout(newSim, dragging ? 250 : 0);
+    } else applyLive();
+  }
+  function reflect(m) {
+    if (!m.toggle) return;
+    toggles[m.id].checked = !!state.on[m.id];
+    $("state-" + m.id).textContent = state.on[m.id] ? "on" : "off";
+    bodies[m.id].classList.toggle("is-off", !state.on[m.id]);
+    if (m.id === "refuge") {
+      var num = state.v.refugeType === "number";
+      bodies.refuge.querySelector("#p-refugeSlots").closest(".prow").style.display = num ? "" : "none";
+      bodies.refuge.querySelector("#p-refugeFrac").closest(".prow").style.display = num ? "none" : "";
+    }
+  }
+  function reflectAll() {
+    MODULES.forEach(function (m) { m.params.forEach(function (q) { inputs[q.k].show(state.v[q.k]); }); reflect(m); });
+  }
+  function markCustom() { $("c-preset").value = "custom"; }
+
+  // ---------- simulation ----------
+  var seed = 1, sim = null, running = true, sweeping = false;
+  function newSim() {
+    var p = toSim(); p.seed = seed;
+    sim = new ES.Sim(p);
+    for (var w = 0; w < 200; w++) sim.step();
+    sim.resetStats();
+    syncPopulation();
+  }
+  function applyLive() {
+    var p = toSim(); p.seed = seed;
+    ["L", "dims", "density", "NZ", "frac2"].forEach(function (k) { p[k] = sim.p[k]; });
+    sim.p = p; sim.resetStats();
+  }
+  function syncPopulation() {
+    state.v.NZ = sim.NZ;
+    state.v.density = sim.NP / sim.volume();
+    inputs.NZ.show(state.v.NZ); inputs.density.show(+state.v.density.toPrecision(3));
+    sim.p.NZ = sim.NZ; sim.p.density = state.v.density;
+  }
+
+  // preset menu
+  var psel = $("c-preset");
+  Object.keys(PRESETS).forEach(function (k) { psel.appendChild(el("option", { value: k }, PRESETS[k].label)); });
+  psel.appendChild(el("option", { value: "custom", hidden: "hidden" }, "Custom settings"));
+  psel.addEventListener("change", function () {
+    var pr = PRESETS[psel.value]; if (!pr) return;
+    setDefaults();
+    (pr.on || []).forEach(function (id) { state.on[id] = true; });
+    (pr.off || []).forEach(function (id) { state.on[id] = false; });
+    for (var k in pr.v || {}) state.v[k] = pr.v[k];
+    reflectAll(); newSim();
   });
-  $("c-preset").addEventListener("change", function () {
-    var pr = PRESETS[this.value]; if (!pr) return;
-    for (var key in BASE) params[key] = BASE[key];
-    for (key in pr) params[key] = pr[key];
-    CONTROLS.forEach(function (c) { writeControl(c, params[c[1]]); });
-    newSim();
+  $("b-defaults").addEventListener("click", function () { psel.value = "baseline"; psel.dispatchEvent(new Event("change")); });
+
+  // ---------- add and remove animals ----------
+  $("b-addZ").addEventListener("click", function () { sim.addPredator(); syncPopulation(); sim.resetStats(); });
+  $("b-remZ").addEventListener("click", function () { sim.removePredator(); syncPopulation(); sim.resetStats(); });
+  $("b-addP").addEventListener("click", function () { for (var k = 0; k < 10; k++) sim.addPrey(); syncPopulation(); sim.resetStats(); });
+  $("b-remP").addEventListener("click", function () { for (var k = 0; k < 10; k++) sim.removePrey(); syncPopulation(); sim.resetStats(); });
+
+  var cv = $("sim-canvas"), ctx = cv.getContext("2d");
+  cv.addEventListener("click", function (ev) {
+    var mode = $("c-click").value; if (mode === "none") return;
+    var r = cv.getBoundingClientRect(), L = sim.p.L;
+    var x = (ev.clientX - r.left) / r.width * L, y = (ev.clientY - r.top) / r.height * L;
+    if (mode === "prey") sim.addPrey(x, y, 1);
+    else if (mode === "prey2") sim.addPrey(x, y, 2);
+    else if (mode === "pred") sim.addPredator(x, y);
+    else if (mode === "remove") {
+      var jz = sim.nearest(x, y, "pred"), ip = sim.nearest(x, y, "prey");
+      var d = function (arr, k) { var dx = arr[3 * k] - x, dy = arr[3 * k + 1] - y; return k < 0 ? Infinity : dx * dx + dy * dy; };
+      if (d(sim.xz, jz) <= d(sim.xp, ip)) sim.removePredator(jz); else sim.removePrey(ip);
+    }
+    syncPopulation(); sim.resetStats();
   });
 
-  // ---------- animation ----------
-  var cv = $("sim-canvas"), ctx = cv.getContext("2d");
+  // ---------- drawing ----------
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888"; }
   function sizeCanvas(c) {
     var r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
   }
   function draw() {
-    var W = cv.width, H = cv.height, L = sim.p.L, s = W / L, dpr = window.devicePixelRatio || 1;
+    var W = cv.width, L = sim.p.L, s = W / L, dpr = window.devicePixelRatio || 1;
     var col = { bg: css("--bg"), prey: css("--accent"), flee: css("--coral"), pred: css("--fg"),
-                line: css("--line"), muted: css("--muted") };
-    ctx.fillStyle = col.bg; ctx.fillRect(0, 0, W, H);
+                line: css("--line"), muted: css("--muted"), gold: "#c9a227" };
+    ctx.fillStyle = col.bg; ctx.fillRect(0, 0, W, cv.height);
     var depth = function (z) { return sim.p.dims === 2 ? 1 : 0.35 + 0.65 * (z / L); };
-    var i, j, NP = sim.NP, NZ = sim.NZ, xp = sim.xp, xz = sim.xz;
-    var pr = Math.max(1.3 * dpr, Math.min(3 * dpr, s * 0.05));
-    for (i = 0; i < NP; i++) {
+    var i, j, xp = sim.xp, xz = sim.xz, pr = Math.max(1.3 * dpr, Math.min(3 * dpr, s * 0.05));
+    for (i = 0; i < sim.NP; i++) {
+      if (sim.hd[i] === Infinity) continue;
       var x = xp[3 * i] * s, y = xp[3 * i + 1] * s;
       ctx.globalAlpha = depth(xp[3 * i + 2]);
       if (sim.hd[i] > 0) { ctx.strokeStyle = col.muted; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(x, y, pr, 0, 6.283); ctx.stroke(); continue; }
-      var fleeing = sim.threat[i] > 0 || (sim.fleeNow && sim.fleeNow[i]);
-      ctx.fillStyle = fleeing ? col.flee : col.prey;
+      var fleeing = sim.threat[i] >= sim.p.reactDelay && sim.threat[i] > 0 || sim.fleeNow[i];
+      ctx.fillStyle = fleeing ? col.flee : (sim.ptype[i] === 2 ? col.gold : col.prey);
       ctx.beginPath(); ctx.arc(x, y, pr, 0, 6.283); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    for (j = 0; j < NZ; j++) {
+    for (j = 0; j < sim.NZ; j++) {
       var zx = xz[3 * j] * s, zy = xz[3 * j + 1] * s, ex = sim.ez[3 * j], ey = sim.ez[3 * j + 1];
       ctx.strokeStyle = col.line; ctx.lineWidth = dpr;
       ctx.beginPath(); ctx.arc(zx, zy, sim.p.R * s, 0, 6.283); ctx.stroke();
       var hn = Math.sqrt(ex * ex + ey * ey) || 1; ex /= hn; ey /= hn;
       var size = 7 * dpr;
-      ctx.fillStyle = sim.hz[j] > 0 ? col.muted : col.pred;
+      ctx.fillStyle = sim.hz[j] > 0 || sim.gut[j] > sim.p.gutCap - 1 ? col.muted : col.pred;
       ctx.beginPath();
       ctx.moveTo(zx + ex * size * 1.4, zy + ey * size * 1.4);
       ctx.lineTo(zx - ex * size * 0.8 - ey * size * 0.7, zy - ey * size * 0.8 + ex * size * 0.7);
@@ -156,8 +377,7 @@
     }
     sim.flashes = sim.flashes.filter(function (f) { return f.age < 18; });
     sim.flashes.forEach(function (f) {
-      f.age++;
-      ctx.globalAlpha = 1 - f.age / 18;
+      f.age++; ctx.globalAlpha = 1 - f.age / 18;
       ctx.strokeStyle = f.kind === "capture" ? col.flee : col.muted; ctx.lineWidth = 2 * dpr;
       ctx.beginPath(); ctx.arc(f.x * s, f.y * s, (4 + f.age) * dpr, 0, 6.283); ctx.stroke();
     });
@@ -168,26 +388,25 @@
     $("r-f").textContent = r.T > 1 ? r.f.toFixed(3) : "–";
     $("r-p").textContent = pct(r.pCapture);
     $("r-tp").textContent = isFinite(r.tPursuit) ? r.tPursuit.toFixed(2) : "–";
-    $("r-beta").textContent = isFinite(r.encounterKernel) && r.T > 5 ? (r.encounterKernel / r.massAction).toFixed(2) : "–";
+    $("r-beta").textContent = isFinite(r.encounterKernel) && r.T > 5 && r.n > 0 ? (r.encounterKernel / r.massAction).toFixed(2) : "–";
     $("r-budget").textContent = pct(r.fracSearch) + " / " + pct(r.fracPursuit) + " / " + pct(r.fracHandle);
     $("r-flee").textContent = pct(r.preyFleeing);
     $("r-cap").textContent = r.captures + (r.misses ? " (" + r.misses + " missed)" : "");
     $("r-T").textContent = r.T.toFixed(0);
-    $("r-n").textContent = sim.NP + " prey, " + sim.NZ + " predators";
+    var extra = [];
+    if (!sim.p.replacePrey) extra.push(sim.alivePrey() + " prey remaining");
+    if (sim.p.frac2 > 0 && r.captures) extra.push(Math.round(100 * r.captures2 / r.captures) + "% of captures were type 2");
+    $("r-n").textContent = sim.NP + " prey (density " + (sim.NP / sim.volume()).toPrecision(2) + "), " + sim.NZ +
+      " predators" + (extra.length ? " · " + extra.join(" · ") : "");
   }
   var frame = 0;
   function loop() {
-    if (running && !sweeping) {
-      var spf = +$("c-speed").value;
-      for (var k2 = 0; k2 < spf; k2++) sim.step();
-    }
+    if (running && !sweeping) { var spf = +$("c-speed").value; for (var k2 = 0; k2 < spf; k2++) sim.step(); }
     if (!sweeping) { draw(); if (frame++ % 8 === 0) readouts(); }
     requestAnimationFrame(loop);
   }
-  $("b-play").addEventListener("click", function () {
-    running = !running; this.textContent = running ? "Pause" : "Play";
-  });
-  $("b-reset").addEventListener("click", function () { newSim(); });
+  $("b-play").addEventListener("click", function () { running = !running; this.textContent = running ? "Pause" : "Play"; });
+  $("b-reset").addEventListener("click", newSim);
   $("b-seed").addEventListener("click", function () { seed = 1 + Math.floor(Math.random() * 1e6); newSim(); });
   window.addEventListener("resize", function () { sizeCanvas(cv); sizeCanvas(fc); plot(); });
 
@@ -195,40 +414,42 @@
   var fc = $("fr-canvas"), fctx = fc.getContext("2d"), curves = [];
   var PALETTE = ["#0d8794", "#dd6a44", "#0e4d64", "#c9a227", "#8e5bb5", "#3e9d58"];
   var DENS = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2];
-
   function describe() {
     var parts = [];
-    for (var key in BASE) {
-      if (key === "density") continue;
-      var a = params[key], b = BASE[key];
-      if (a !== b) parts.push(LABELS[key] + " " + (typeof a === "boolean" ? (a ? "on" : "off") : (a === Infinity ? "∞" : a)));
-    }
+    MODULES.forEach(function (m) {
+      if (m.toggle && state.on[m.id] !== !!m.on) parts.push(m.title.toLowerCase() + (state.on[m.id] ? " on" : " off"));
+      if (m.toggle && !state.on[m.id]) return;
+      m.params.forEach(function (q) {
+        if (q.k === "density") return;
+        var v = q.k === "NZ" ? sim.NZ : state.v[q.k];
+        if (v !== q.def) parts.push(q.label.toLowerCase() + " " + fmt(v, q));
+      });
+    });
     return parts.length ? parts.join(", ") : "baseline";
   }
-
   function sweep() {
     if (sweeping) return;
-    sweeping = true;
-    $("b-sweep").disabled = true;
+    sweeping = true; $("b-sweep").disabled = true;
     var T = +$("c-sweepT").value, idx = 0, out = [], cur = null, steps = 0, burn = 400;
-    var total = DENS.length, nsteps = Math.round(T / 0.025);
+    var nsteps = Math.round(T / 0.025), base = toSim();
+    base.NZ = Math.max(1, sim.NZ); base.replacePrey = true;
     function chunk() {
       var t0 = performance.now();
       while (performance.now() - t0 < 30) {
         if (!cur) {
-          var o = {}; for (var key in params) o[key] = params[key];
+          var o = {}; for (var key in base) o[key] = base[key];
           o.density = DENS[idx]; o.seed = seed + 101 * idx;
           cur = new ES.Sim(o); steps = 0;
         }
         cur.step(); steps++;
         if (steps === burn) cur.resetStats();
         if (steps === burn + nsteps) {
-          out.push({ n: cur.summary().n, f: cur.summary().f }); cur = null; idx++;
-          $("fr-progress").style.width = (100 * idx / total) + "%";
-          if (idx === total) return finish();
+          var sm = cur.summary(); out.push({ n: DENS[idx], f: sm.f }); cur = null; idx++;
+          $("fr-progress").style.width = (100 * idx / DENS.length) + "%";
+          if (idx === DENS.length) return finish();
         }
       }
-      $("fr-status").textContent = "Running density " + (idx + 1) + " of " + total + "…";
+      $("fr-status").textContent = "Running density " + (idx + 1) + " of " + DENS.length + "…";
       setTimeout(chunk, 0);
     }
     function finish() {
@@ -295,6 +516,8 @@
   $("b-sweep").addEventListener("click", sweep);
   $("b-clear").addEventListener("click", function () { curves = []; plot(); table(); });
 
+  buildControls(); reflectAll();
+  psel.value = "baseline";
   sizeCanvas(cv); sizeCanvas(fc);
   newSim(); plot(); loop();
 })();

@@ -56,18 +56,28 @@
     <div class="sim">
       <div>
         <div class="sim-stage">
-          <canvas id="sim-canvas" role="img" aria-label="Animated view from above of predators chasing prey in a periodic volume"></canvas>
+          <canvas id="sim-canvas" role="img" aria-label="Animated view from above of predators chasing prey in a periodic volume; click to add or remove animals" style="cursor:crosshair"></canvas>
           <div class="sim-bar">
             <button class="btn solid" id="b-play">Pause</button>
             <button class="btn ghost" id="b-reset">Restart</button>
             <button class="btn ghost" id="b-seed">New random start</button>
             <label for="c-speed">Speed <input type="range" id="c-speed" min="1" max="30" step="1" value="4"></label>
           </div>
+          <div class="sim-bar pop">
+            <span class="pop-label">Animals</span>
+            <button class="btn ghost" id="b-addZ">+ predator</button>
+            <button class="btn ghost" id="b-remZ">− predator</button>
+            <button class="btn ghost" id="b-addP">+ 10 prey</button>
+            <button class="btn ghost" id="b-remP">− 10 prey</button>
+            <label for="c-click">Click in the arena to
+              <select id="c-click"><option value="prey">add a prey</option><option value="prey2">add a type-2 prey</option><option value="pred">add a predator</option><option value="remove">remove the nearest animal</option><option value="none">do nothing</option></select></label>
+          </div>
           <div class="sim-legend">
-            <span><i style="background:var(--fg)"></i>predator (ring = detection distance; grey = handling)</span>
+            <span><i style="background:var(--fg)"></i>predator (ring = detection distance; grey = handling or full)</span>
             <span><i style="background:var(--accent)"></i>prey</span>
             <span><i style="background:var(--coral)"></i>fleeing prey</span>
             <span><i style="border:1px solid var(--muted)"></i>prey in a refuge</span>
+            <span><i style="background:#c9a227"></i>type-2 prey</span>
           </div>
         </div>
         <p class="muted small-note" style="margin-top:.8rem">View from above of a cube of space that wraps around at its edges; fainter prey are deeper. Distances are in predator detection distances, and time is in time units (the time a predator takes to swim one detection distance at full speed).</p>
@@ -76,20 +86,7 @@
       <div class="sim-panel">
         <div class="ctl">
           <label for="c-preset">Start from a scenario</label>
-          <select id="c-preset">
-            <option value="baseline">Baseline: prey flee when the predator sees them</option>
-            <option value="blind">Prey never react</option>
-            <option value="early">Prey flee early (twice the predator's detection distance)</option>
-            <option value="fast">Fast prey (escape speed 0.9)</option>
-            <option value="refuge">Refuges with 10 places</option>
-            <option value="school">Schooling prey</option>
-            <option value="confusion">Schooling prey that confuse predators</option>
-            <option value="turning">Realistic turning (wide predator, agile prey)</option>
-            <option value="fountain">Fountain escape against a slow-turning predator</option>
-            <option value="sated">Predators that fill up (gut holds 3 prey)</option>
-            <option value="planar">Flat (two-dimensional) habitat</option>
-            <option value="custom" hidden>Custom</option>
-          </select>
+          <select id="c-preset"></select>
         </div>
 
         <div class="sim-read" aria-live="polite">
@@ -104,43 +101,11 @@
         </div>
         <p class="muted" style="font-size:.8rem;margin:0" id="r-n"></p>
 
-        <details open>
-          <summary>Prey escape</summary>
-          <div class="ctl"><label for="c-nu">Escape speed (× predator speed)</label><output id="c-nu-v"></output><input type="range" id="c-nu"></div>
-          <div class="ctl"><label for="c-rho">Flight-initiation distance (× predator detection distance)</label><output id="c-rho-v"></output><input type="range" id="c-rho"><span class="hint">Above 1, prey see the predator first and can avoid being detected.</span></div>
-          <div class="ctl"><label for="c-evasion">Flight direction</label>
-            <select id="c-evasion"><option value="weighted">Away from all nearby predators</option><option value="nearest">Away from the nearest predator</option><option value="optimal">At the optimal angle to the predator's path (fountain)</option></select></div>
-          <div class="ctl"><label for="c-protean">Erratic (protean) escape</label><output id="c-protean-v"></output><input type="range" id="c-protean"></div>
-          <div class="ctl"><label for="c-turnRp">Prey turning radius</label><output id="c-turnRp-v"></output><input type="range" id="c-turnRp"></div>
-        </details>
-
-        <details>
-          <summary>Schools and refuges</summary>
-          <label class="chk"><input type="checkbox" id="c-school"> Prey school (align with and stay near neighbours)</label>
-          <label class="chk"><input type="checkbox" id="c-cohesive"> Schools stay together while fleeing</label>
-          <label class="chk"><input type="checkbox" id="c-alarm"> Alarm spreads through the school</label>
-          <div class="ctl"><label for="c-confusion">Confusion effect</label><output id="c-confusion-v"></output><input type="range" id="c-confusion"><span class="hint">Strike success falls with the number of prey near the target.</span></div>
-          <div class="ctl"><label for="c-flash">Flash expansion distance</label><output id="c-flash-v"></output><input type="range" id="c-flash"><span class="hint">Within this distance, schooling prey scatter instead of fleeing together.</span></div>
-          <div class="ctl"><label for="c-refuge">Refuge places</label><output id="c-refuge-v"></output><input type="range" id="c-refuge"><span class="hint">Threatened prey hide for 5 time units if a place is free.</span></div>
-        </details>
-
-        <details>
-          <summary>Predators</summary>
-          <div class="ctl"><label for="c-NZ">Number of predators</label><output id="c-NZ-v"></output><input type="range" id="c-NZ"></div>
-          <div class="ctl"><label for="c-tauH">Handling time (time units)</label><output id="c-tauH-v"></output><input type="range" id="c-tauH"></div>
-          <div class="ctl"><label for="c-strike">Strike success</label><output id="c-strike-v"></output><input type="range" id="c-strike"><span class="hint">A missed strike costs the predator 1 time unit.</span></div>
-          <div class="ctl"><label for="c-turnRz">Predator turning radius</label><output id="c-turnRz-v"></output><input type="range" id="c-turnRz"></div>
-          <div class="ctl"><label for="c-gut">Gut capacity (prey)</label>
-            <select id="c-gut"><option value="inf">Unlimited</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></div>
-          <div class="ctl"><label for="c-digest">Time to digest one prey (time units)</label><output id="c-digest-v"></output><input type="range" id="c-digest"></div>
-        </details>
-
-        <details>
-          <summary>Environment</summary>
-          <div class="ctl"><label for="c-density">Prey density (per detection-radius volume)</label><output id="c-density-v"></output><input type="range" id="c-density"></div>
-          <div class="ctl"><label for="c-dims">Habitat</label>
-            <select id="c-dims"><option value="3">Open water (three-dimensional)</option><option value="2">Flat (two-dimensional)</option></select></div>
-        </details>
+        <div class="sim-bar" style="margin-top:0">
+          <button class="btn ghost" id="b-defaults" title="Switch every mechanism and value back to the suggested defaults">Reset everything to defaults</button>
+        </div>
+        <p class="mod-desc" style="margin:0">Switch each mechanism on or off, and change any value. The ↺ button next to a value restores its suggested default.</p>
+        <div id="controls"></div>
       </div>
     </div>
   </div>
