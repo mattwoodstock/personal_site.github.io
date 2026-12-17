@@ -258,3 +258,16 @@ section{scroll-margin-top:76px}
 .rst{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:.15rem .4rem;font-size:.74rem;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rst:hover{border-color:var(--accent);color:var(--accent-ink)}
 .prow .hint{color:var(--muted);font-size:.76rem}
+
+/* encounter simulator: scaling panel */
+.sc-in{grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem 1.2rem}
+@media (max-width:560px){ .sc-in{grid-template-columns:1fr} }
+.sc-table th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink);padding-top:.9rem}
+.sc-table td:first-child{color:var(--fg)}
+.sc-table td.num{text-align:right}
+.sc-table .sub{display:block;color:var(--muted);font-size:.76rem}
+.sc-how{margin-top:1.2rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.2rem 1rem .4rem}
+.sc-how summary{cursor:pointer;font-weight:600;padding:.6rem 0}
+.sc-how p{font-size:.9rem;max-width:80ch}
+.sc-in .ctl{align-content:start}
+@media (min-width:861px){ #scale .fr-wrap > div:first-child{position:sticky;top:84px} }
