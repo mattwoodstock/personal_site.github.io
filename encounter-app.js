@@ -91,10 +91,10 @@
       desc: "Prey turn at most their speed divided by this radius each step.",
       params: [{ k: "turnRp", label: "Minimum turning radius", unit: "R", min: 0.005, max: 0.3, step: 0.005, def: 0.03 }], off: { turnRp: 0 } },
     { id: "vigilance", group: "Prey", title: "Vigilance (many eyes)", toggle: true, on: false,
-      desc: "Prey watch for predators only part of the time, and less often when they have more neighbours. Non-vigilant prey miss approaching predators.",
+      desc: "Prey watch for predators only part of the time, and less often when they have more neighbors. Non-vigilant prey miss approaching predators.",
       params: [
-        { k: "vigG", label: "Decline of vigilance with neighbours, g", unit: "in 1/(1 + g·k)", min: 0.1, max: 10, step: 0.1, def: 2 },
-        { k: "vigR", label: "Neighbour distance", unit: "R", min: 0.1, max: 1, step: 0.05, def: 0.4 },
+        { k: "vigG", label: "Decline of vigilance with neighbors, g", unit: "in 1/(1 + g·k)", min: 0.1, max: 10, step: 0.1, def: 2 },
+        { k: "vigR", label: "Neighbor distance", unit: "R", min: 0.1, max: 1, step: 0.05, def: 0.4 },
         { k: "vigTau", label: "Mean time between scans", unit: "time units", min: 0.1, max: 10, step: 0.1, def: 1 }],
       off: { vigG: 0 } },
 
@@ -108,7 +108,7 @@
         { k: "refugeTime", label: "Time spent hiding", unit: "time units", min: 0.5, max: 50, step: 0.5, def: 5 }],
       off: { refugeSlots: 0, refugeFrac: 0 } },
     { id: "school", group: "Groups and refuges", title: "Schooling", toggle: true, on: false,
-      desc: "Prey avoid very close neighbours, align with nearby ones and move toward more distant ones (zonal model).",
+      desc: "Prey avoid very close neighbors, align with nearby ones and move toward more distant ones (zonal model).",
       params: [
         { k: "cohesive", label: "School stays together while fleeing", type: "check", def: true },
         { k: "rRep", label: "Repulsion distance", unit: "R", min: 0.01, max: 0.2, step: 0.01, def: 0.05 },
@@ -116,7 +116,7 @@
         { k: "rAtt", label: "Attraction distance", unit: "R", min: 0.1, max: 1, step: 0.05, def: 0.4 }],
       off: { school: false }, set: { school: true } },
     { id: "alarm", group: "Groups and refuges", title: "Alarm spreads through the group", toggle: true, on: false,
-      desc: "Prey flee with neighbours that are fleeing, so an escape wave spreads ahead of the predator (Trafalgar effect).",
+      desc: "Prey flee with neighbors that are fleeing, so an escape wave spreads ahead of the predator (Trafalgar effect).",
       params: [{ k: "alarmMemory", label: "How long an alarm keeps spreading", unit: "time units", min: 0.05, max: 5, step: 0.05, def: 0.5 }],
       off: { alarm: false }, set: { alarm: true } },
     { id: "confusion", group: "Groups and refuges", title: "Confusion effect", toggle: true, on: false,
@@ -145,10 +145,25 @@
     vigilance: { label: "Schooling prey that watch less in big groups", on: ["school", "vigilance"], v: { vigG: 0.5 } },
     switching: { label: "Two prey types with predator switching", on: ["types"] },
     lab: { label: "Laboratory trial: one predator, prey not replaced", on: ["depletion"], v: { NZ: 1 } },
-    gear: { label: "Passive gear that fish avoid (gillnet)", off: ["pursuit"], v: { uzCruise: 0.05, rc: 0.25, tauH: 0, evasion: "nearest" } },
-    bait: { label: "Baited passive gear that attracts fish (trap, longline)", off: ["pursuit"], v: { uzCruise: 0.05, rc: 0.25, tauH: 0, evasion: "attract" } },
-    trawl: { label: "Towed gear (trawl) that fish avoid", off: ["pursuit"], v: { uzCruise: 1, tauZ: 50, rc: 0.25, tauH: 0, evasion: "nearest" } },
-    planar: { label: "Flat (two-dimensional) habitat", v: { dims: 2 } }
+    planar: { label: "Flat (two-dimensional) habitat", v: { dims: 2 } },
+    // fishing gear: collectors that do not pursue (Pursuit off); one gear unit is one "predator"
+    trawlNight: { group: "fish", label: "Bottom trawl at night: fish do not see the net", off: ["pursuit", "flight"],
+      v: { dims: 2, NZ: 5, uzCruise: 1, tauZ: 50, rc: 0.25, tauH: 0, nu: 0.5, nuCruise: 0.25 } },
+    trawlDay: { group: "fish", label: "Bottom trawl by day: fish avoid the net and tire", off: ["pursuit"], on: ["latency", "burstP"],
+      v: { dims: 2, NZ: 5, uzCruise: 1, tauZ: 50, rc: 0.25, tauH: 0, nu: 0.5, nuCruise: 0.25, rho: 1, evasion: "nearest",
+           reactDelay: 0.5, burstP: 5, restP: 20 } },
+    trawlSchool: { group: "fish", label: "Midwater trawl on a schooling stock", off: ["pursuit"], on: ["latency", "burstP", "school", "alarm"],
+      v: { NZ: 5, uzCruise: 1, tauZ: 50, rc: 0.25, tauH: 0, nu: 0.5, nuCruise: 0.25, rho: 1, evasion: "nearest",
+           reactDelay: 0.5, burstP: 5, restP: 20 } },
+    trawlRefuge: { group: "fish", label: "Trawl over rough ground where fish can hide", off: ["pursuit"], on: ["latency", "burstP", "refuge"],
+      v: { dims: 2, NZ: 5, uzCruise: 1, tauZ: 50, rc: 0.25, tauH: 0, nu: 0.5, nuCruise: 0.25, rho: 1, evasion: "nearest",
+           reactDelay: 0.5, burstP: 5, restP: 20, refugeType: "proportion", refugeFrac: 0.5, refugeTime: 10 } },
+    longline: { group: "fish", label: "Longline or trap: bait attracts fish and hooks fill up", off: ["pursuit"],
+      v: { uzCruise: 0.05, rc: 0.25, tauH: 20, nu: 0.5, nuCruise: 0.25, rho: 1, evasion: "attract" } },
+    trapSchool: { group: "fish", label: "Baited gear on a schooling stock", off: ["pursuit"], on: ["school", "alarm"],
+      v: { uzCruise: 0.05, rc: 0.25, tauH: 20, nu: 0.5, nuCruise: 0.25, rho: 1, evasion: "attract" } },
+    gillnet: { group: "fish", label: "Gillnet that fish see and avoid", off: ["pursuit"],
+      v: { uzCruise: 0.05, rc: 0.25, tauH: 0, nu: 0.5, nuCruise: 0.25, rho: 0.5, evasion: "nearest" } }
   };
 
   // ---------- state ----------
@@ -308,7 +323,9 @@
 
   // preset menu
   var psel = $("c-preset");
-  Object.keys(PRESETS).forEach(function (k) { psel.appendChild(el("option", { value: k }, PRESETS[k].label)); });
+  var og = { pp: el("optgroup", { label: "Predators and prey" }), fish: el("optgroup", { label: "Fishing gear and surveys" }) };
+  Object.keys(PRESETS).forEach(function (k) { og[PRESETS[k].group || "pp"].appendChild(el("option", { value: k }, PRESETS[k].label)); });
+  psel.appendChild(og.pp); psel.appendChild(og.fish);
   psel.appendChild(el("option", { value: "custom", hidden: "hidden" }, "Custom settings"));
   psel.addEventListener("change", function () {
     var pr = PRESETS[psel.value]; if (!pr) return;
@@ -425,7 +442,8 @@
       m.params.forEach(function (q) {
         if (q.k === "density") return;
         var v = q.k === "NZ" ? sim.NZ : state.v[q.k];
-        if (v !== q.def) parts.push(q.label.toLowerCase() + " " + fmt(v, q));
+        if (v !== q.def) parts.push(q.label.toLowerCase() + " " + (q.type === "select" ?
+          (q.options.filter(function (o) { return String(o[0]) === String(v); })[0] || [0, v])[1].toLowerCase() : fmt(v, q)));
       });
     });
     return parts.length ? parts.join(", ") : "baseline";
@@ -458,7 +476,7 @@
     function finish() {
       var fit = ES.fitTypeII(out.map(function (q) { return q.n; }), out.map(function (q) { return q.f; }));
       curves.push({ pts: out, a: fit.a, h: fit.h, label: describe(), color: PALETTE[curves.length % PALETTE.length],
-        dims: base.dims, tauH: base.tauH, uz: base.uzCruise, id: ++curveId });
+        dims: base.dims, tauH: base.tauH, uz: base.uzCruise, gear: !base.pursuit, beta: cpueSlope(out), id: ++curveId });
       if (curves.length > 6) curves.shift();
       sweeping = false; $("b-sweep").disabled = false;
       $("fr-status").textContent = "Done. Change a setting and run again to compare.";
@@ -466,6 +484,15 @@
     }
     $("fr-progress").style.width = "0%";
     chunk();
+  }
+  // log-log slope of capture rate on density over the densities with captures (CPUE = q N^beta)
+  function cpueSlope(pts) {
+    var q = pts.filter(function (r) { return r.f > 0; });
+    if (q.length < 3) return NaN;
+    var mx = 0, my = 0, sxx = 0, sxy = 0;
+    q.forEach(function (r) { mx += Math.log(r.n) / q.length; my += Math.log(r.f) / q.length; });
+    q.forEach(function (r) { var dx = Math.log(r.n) - mx; sxx += dx * dx; sxy += dx * (Math.log(r.f) - my); });
+    return sxy / sxx;
   }
   function plot() {
     var W = fc.width, H = fc.height, dpr = window.devicePixelRatio || 1;
@@ -513,7 +540,7 @@
       var tr = document.createElement("tr");
       tr.innerHTML = '<td><i style="background:' + c.color + '"></i></td><td>' + c.label +
         '</td><td class="num">' + c.a.toFixed(2) + '</td><td class="num">' + c.h.toFixed(1) +
-        '</td><td class="num">' + (1 / c.h).toFixed(3) + "</td>";
+        '</td><td class="num">' + (c.h > 1e-3 ? (1 / c.h).toFixed(3) : "no limit") + "</td>";
       tb.appendChild(tr);
     });
   }
@@ -567,7 +594,9 @@
     var act = function (k) { return 1 + (ms * tsStar / k + mc * tc) / td; };
     var heff = Math.max(tc + th, td);
     var czOpt = Math.min(1, 1 / (b * Math.LN10) / (U / Lzm));          // cost-of-transport optimum
-    return { czOpt: czOpt, Mz: Mz, Mp: Mp, U: U, R: R, Tu: Tu, a: a, tc: tc, th: th, QB: QB, Cmax: Cmax, td: td, nStar: nStar,
+    var m2 = function (n) { return 1 / (a * td * n) + heff / td; };   // ration-based ÷ encounter-limited M2
+    var n2 = heff / td < 2 ? 1 / (a * td * (2 - heff / td)) : NaN;
+    return { m2: m2, n2: n2, heff: heff, czOpt: czOpt, Mz: Mz, Mp: Mp, U: U, R: R, Tu: Tu, a: a, tc: tc, th: th, QB: QB, Cmax: Cmax, td: td, nStar: nStar,
              act1: act(1), act10: act(10), Hn: 1 / (a * heff), forage10: (tsStar / 10 + tc + th) / td,
              qbmax: td / (tc + th), unit: c.dims === 3 ? "m³" : "m²", dens: c.dims === 3 ? "m⁻³" : "m⁻²" };
   }
@@ -581,7 +610,7 @@
     if (!c) { $("s-note").textContent = "Run at least one density sweep above to fill this panel."; return; }
     var x = convert(c, Lz, Lp, T, kap, linf), y = r ? convert(r, Lz, Lp, T, kap, linf) : null;
     var same = !r || r === c, rel = function (k) { return same ? NaN : x[k] / y[k]; };
-    $("s-note").textContent = (c.dims !== (r || c).dims ? "The two curves use different habitats, so their ratios mix units. " : "") +
+    $("s-note").textContent = (c.gear ? "This curve is a fishing-gear scenario. Read the fishing rows, and treat the fish-predator rows as if each gear unit were a predator of the length you chose. " : "") + (c.dims !== (r || c).dims ? "The two curves use different habitats, so their ratios mix units. " : "") +
       (x.nStar !== x.nStar ? "Chasing and handling alone take longer than the meal interval, so this predator cannot meet its ration. " : "") +
       (same ? "Choose a different reference curve to see availability and vulnerability terms. " : "") +
       (c.uz > 1.5 * x.czOpt ? "This curve was run with predators searching at " + nice(c.uz, 2) + " of burst speed, but a fish of this size swims most cheaply at about " +
@@ -595,9 +624,9 @@
       ["Functional response in real units", null],
       ["Attack rate (clearance rate)", nice(x.a * 86400) + " " + x.unit + " d⁻¹"],
       ["Chase time per capture", nice(x.tc) + " s", "pursuits that fail included"],
-      ["Handling time", nice(x.th) + " s", "fish-eating-fish feeding trials"],
+      ["Handling time", nice(x.th) + " s", "fit to fish feeding trials"],
       ["Ration (Q/B) and meal interval", nice(x.QB) + " yr⁻¹, " + nice(x.td / 3600) + " h"],
-      ["Ecopath with Ecosim and Ecospace", null],
+      ["Ecopath with Ecosim, Ecospace and Rpath", null],
       ["Prey density to meet Q/B, n*", nice(x.nStar) + " " + x.dens + " (" + nice(x.nStar * x.Mp) + " g " + x.dens + ")"],
       ["n* relative to reference", nice(rel("nStar")), "how far a vulnerability or foraging-arena term must shift"],
       ["QBmax/QB allowed by handling", nice(x.qbmax), "large values: digestion, not handling, limits intake"],
@@ -613,12 +642,22 @@
       ["Search-volume coefficient γ (q = 0.8)", nice(x.a * 365 * 86400 / Math.pow(x.Mz, 0.8)) + " " + x.unit + " yr⁻¹ g⁻⁰·⁸"],
       ["Mass-specific encounter (FEISTY)", nice(x.a * 365 * 86400 / x.Mz) + " " + x.unit + " g⁻¹ yr⁻¹"],
       ["Maximum intake h (n = 0.83)", nice(x.Cmax * 365 / Math.pow(x.Mz, 0.8322)) + " g⁰·¹⁷ yr⁻¹"],
+      ["Multispecies assessment models (CEATTLE, Hydra, MSVPA)", null],
+      ["Suitability multiplier", nice(Math.min(1, rel("a"))), "prey suitability or size-preference weight × this value"],
+      ["Annual intake of one predator", nice(x.Cmax * 365) + " g yr⁻¹", "the ration these models divide among prey"],
+      ["Prey mortality per g of predator, prey scarce", nice(x.a / x.Mz * 365 * 86400) + " " + x.unit + " g⁻¹ yr⁻¹", "M2 = this × predator biomass density"],
+      ["Ration-based ÷ encounter-limited M2 at n*", nice(x.m2(x.nStar)), "how much a fixed ration overstates predation when prey are scarce"],
+      ["…at the reference curve's n*", same ? "–" : nice(x.m2(y.nStar))],
+      ["Prey biomass below which the overstatement exceeds 2×", nice(x.n2 * x.Mp) + " g " + x.dens, "assumes this prey is the whole diet"],
       ["Gadget and other type II models", null],
       ["Half-saturation prey density", nice(x.Hn) + " " + x.dens + " (" + nice(x.Hn * x.Mp) + " g " + x.dens + ")"],
       ["Half-saturation relative to reference", nice(rel("Hn"))],
       ["Bioenergetics (Wisconsin-type)", null],
       ["Activity multiplier ACT at n*", nice(x.act1), "daily metabolism ÷ standard metabolism"],
       ["Activity multiplier ACT at 10 n*", nice(x.act10)],
+      ["Fishing gear and surveys", null],
+      ["Catch per unit effort exponent β", nice(c.beta, 2), c.beta < 0.9 ? "below 1: hyperstable, CPUE hides declines" : c.beta > 1.1 ? "above 1: hyperdepletion" : "near 1: CPUE tracks abundance"],
+      ["Catchability relative to reference", nice(rel("a")), c.gear ? "q of this gear and behavior ÷ q of the reference" : "run a gear scenario (Pursuit off) to read this as catchability"],
       ["APECOSM", null],
       ["Visual range and search speed", nice(x.R) + " m, " + nice(c.uz * x.U) + " m s⁻¹"]];
     rows.forEach(function (q) {

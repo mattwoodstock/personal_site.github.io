@@ -42,7 +42,7 @@
   <div class="shell">
     <div class="eyebrow">Interactive tool</div>
     <h1>Predator–Prey Encounter Simulator</h1>
-    <p>How does prey behaviour change how fast predators eat? Adjust how prey flee, school or hide, and how predators search, turn, strike and digest, then watch the encounters unfold and measure the predator's functional response, all in your web browser.</p>
+    <p>How does prey behavior change how fast predators eat? Adjust how prey flee, school or hide, and how predators search, turn, strike and digest, then watch the encounters unfold and measure the predator's functional response, all in your web browser.</p>
     <div class="cta">
       <a class="btn solid" href="#simulator">Open the simulator</a>
       <a class="btn ghost" href="https://github.com/mattwoodstock/EncounterRates" target="_blank" rel="noopener"><svg class="ic"><use href="#i-github"/></svg>Model code on GitHub</a>
@@ -74,7 +74,7 @@
               <select id="c-click"><option value="prey">add a prey</option><option value="prey2">add a type-2 prey</option><option value="pred">add a predator</option><option value="remove">remove the nearest animal</option><option value="none">do nothing</option></select></label>
           </div>
           <div class="sim-legend">
-            <span><i style="background:var(--fg)"></i>predator (ring = detection distance; grey = handling or full)</span>
+            <span><i style="background:var(--fg)"></i>predator (ring = detection distance; gray = handling or full)</span>
             <span><i style="background:var(--accent)"></i>prey</span>
             <span><i style="background:var(--coral)"></i>fleeing prey</span>
             <span><i style="border:1px solid var(--muted)"></i>prey in a refuge</span>
@@ -94,7 +94,7 @@
           <div><b id="r-f">–</b><span>captures / predator / time unit</span></div>
           <div><b id="r-p">–</b><span>chases ending in capture</span></div>
           <div><b id="r-tp">–</b><span>mean chase length (time units)</span></div>
-          <div><b id="r-beta">–</b><span>encounter rate ÷ no-behaviour value</span></div>
+          <div><b id="r-beta">–</b><span>encounter rate ÷ no-behavior value</span></div>
           <div><b id="r-budget">–</b><span>predator time searching / chasing / handling</span></div>
           <div><b id="r-flee">–</b><span>prey time spent fleeing</span></div>
           <div><b id="r-cap">–</b><span>captures since last change</span></div>
@@ -116,7 +116,7 @@
   <div class="shell">
     <div class="eyebrow">Functional response</div>
     <h2 class="h2">How does intake change with prey density?</h2>
-    <p class="lead" style="margin-bottom:1.2rem">A density sweep runs the current settings at eight prey densities and fits a type II functional response, f = a·n / (1 + a·h·n). Change one behaviour and sweep again to see whether it changes the attack rate <em>a</em> (the initial slope), the effective handling time <em>h</em> (which sets the plateau) or the shape of the curve. When points fall systematically below the line at low density and above it in the middle, as with refuges, the response is sigmoid (type III) rather than type II.</p>
+    <p class="lead" style="margin-bottom:1.2rem">A density sweep runs the current settings at eight prey densities and fits a type II functional response, f = a·n / (1 + a·h·n). Change one behavior and sweep again to see whether it changes the attack rate <em>a</em> (the initial slope), the effective handling time <em>h</em> (which sets the plateau) or the shape of the curve. When points fall systematically below the line at low density and above it in the middle, as with refuges, the response is sigmoid (type III) rather than type II. With a fishing-gear scenario the same sweep is a catch-per-unit-effort curve: each gear unit is a predator that does not chase, and the curve shows whether catch rates fall as fast as the stock.</p>
     <div class="fr-wrap">
       <div>
         <canvas id="fr-canvas" role="img" aria-label="Functional response curves from density sweeps"></canvas>
@@ -142,8 +142,8 @@
 <section class="block" id="scale">
   <div class="shell">
     <div class="eyebrow">From model units to ecosystem models</div>
-    <h2 class="h2">What would this curve mean for a real fish, and for an ecosystem model?</h2>
-    <p class="lead" style="margin-bottom:1.2rem">The simulator works in model units: lengths in predator detection distances (R) and time in the time a predator needs to cover R at its burst speed. Choose a fitted curve, give the sizes of a predator and its prey and the water temperature, and this panel converts the curve into real units with relationships fitted to fish speed, ration and handling-time data. It then expresses the result as the parameters used by common marine ecosystem models. Compare a behaviour curve against a curve with unaware prey (the reference) to see how prey behaviour changes the availability, vulnerability and accessibility terms those models use.</p>
+    <h2 class="h2">What would this curve mean for a real fish, an ecosystem model and a stock assessment?</h2>
+    <p class="lead" style="margin-bottom:1.2rem">The simulator works in model units: lengths in predator detection distances (R) and time in the time a predator needs to cover R at its burst speed. Choose a fitted curve, give the sizes of a predator and its prey and the water temperature, and this panel converts the curve into real units with relationships fitted to fish speed, ration and handling-time data. It then expresses the result as the parameters used by common marine ecosystem models. Compare a behavior curve against a curve with unaware prey (the reference) to see how prey behavior changes the availability, vulnerability, accessibility and suitability terms those models use. The panel also reports how much a fixed-ration predation term overstates predation mortality when prey are scarce, and, for gear scenarios, whether catch per unit effort tracks abundance.</p>
     <div class="fr-wrap">
       <div>
         <div class="grid sc-in">
@@ -162,8 +162,9 @@
       </div>
     </div>
     <details class="sc-how"><summary>How the conversion works</summary>
-      <p>Body mass is 0.01 L³ (g, L in cm), the usual length–weight relationship for fish. Burst speed follows a fit to 99 fish burst-speed records, U = 7.5 L<sup>0.85</sup> (m s⁻¹, L in m), scaled with temperature by an activation energy of 0.55 eV relative to 15 °C. The detection distance R is the multiple you choose of prey length, so one model time unit is R / U seconds, a model attack rate of <em>a</em> becomes <em>a</em> R³ per time unit in open water (R² on a flat bottom) and the chase part of the fitted handling time (h minus the simulator's handling time) becomes seconds. Real handling time comes from a fit to fish-eating-fish feeding trials, and the ration from a fit of Q/B to asymptotic mass and temperature for 98 fish species, with maximum intake scaling with mass to the power 0.83 (gill area). The meal interval is prey mass divided by daily ration. n* is the prey density at which searching, chasing and handling just leave time to eat the ration, and the activity multiplier uses a fit of metabolic rate to swimming speed (cost rises 10<sup>0.15 U</sup> with U in body lengths per second).</p>
-      <p>The ecosystem-model rows follow the accompanying manuscript. Availability, vulnerability, accessibility and interaction coefficients are the attack rate of the chosen curve divided by that of the reference curve. Across 400 fish predator–prey pairs drawn from documented diets, attack rates scaled with prey mass to the power 0.6 (2D) to 0.9 (3D) and hardly at all with predator mass. This gives search-volume exponents of 0.62–0.94 at a fixed size ratio, against 0.8 in mizer. Activation energies were 0.15–0.24 eV for unaware and fleeing prey and near zero for schooling or sheltering prey. Median availabilities relative to unaware prey were 0.8–0.9 for flight, 0.12–0.27 for refuges and 0.04 for schools. The numbers here are for exploration: the browser model is simplified and the trait relationships carry wide scatter.</p>
+      <p>Body mass is 0.01 L³ (g, L in cm), the usual length–weight relationship for fish. Burst speed follows a fit to 99 fish burst-speed records, U = 7.5 L<sup>0.85</sup> (m s⁻¹, L in m), scaled with temperature by an activation energy of 0.55 eV relative to 15 °C. The detection distance R is the multiple you choose of prey length, so one model time unit is R / U seconds, a model attack rate of <em>a</em> becomes <em>a</em> R³ per time unit in open water (R² on a flat bottom) and the chase part of the fitted handling time (h minus the simulator's handling time) becomes seconds. Real handling time comes from a fit to fish feeding trials, and the ration from a fit of Q/B to asymptotic mass and temperature for 98 fish species, with maximum intake scaling with mass to the power 0.83 (gill area). The meal interval is prey mass divided by daily ration. n* is the prey density at which searching, chasing and handling just leave time to eat the ration, and the activity multiplier uses a fit of metabolic rate to swimming speed (cost rises 10<sup>0.15 U</sup> with U in body lengths per second).</p>
+      <p>The ecosystem-model rows follow the accompanying manuscript. Availability, vulnerability, accessibility and interaction coefficients are the attack rate of the chosen curve divided by that of the reference curve. Across 400 fish predator–prey pairs drawn from documented diets, attack rates scaled with prey mass to the power 0.6 (2D) to 0.9 (3D) and hardly at all with predator mass. This gives search-volume exponents of 0.62–0.94 at a fixed size ratio, against 0.8 in mizer. Activation energies were 0.15–0.24 eV for unaware and fleeing prey and near zero for schooling or sheltering prey. Median availabilities relative to unaware prey were 0.8–0.9 for flight, 0.12–0.27 for refuges and 0.04 for schools.</p>
+      <p>Multispecies assessment models such as CEATTLE, Hydra and multispecies virtual population analysis compute predation mortality (M2) by dividing each predator's ration among its prey in proportion to suitability and biomass. For a prey that is the whole diet this gives M2 = (ration ÷ prey mass) ÷ prey density per predator, whereas the functional response gives a ÷ (1 + a h n). Their ratio, 1 ÷ (a τ n) + h ÷ τ with τ the meal interval, is the factor by which the fixed ration overstates predation. It is close to 1 when prey are plentiful and grows as prey become scarce, and prey behavior moves the density at which this happens. Other food in the diet reduces the overstatement. The catch-per-unit-effort exponent β is the slope of log capture rate on log density across the sweep. A β below 1 (hyperstability) means catch rates stay high while the stock declines. The numbers here are for exploration: the browser model is simplified and the trait relationships carry wide scatter.</p>
     </details>
   </div>
 </section>
@@ -181,12 +182,12 @@
       <div class="card theme t2">
         <div class="tnum">Flee, school or hide</div>
         <h3>Prey</h3>
-        <p>Prey flee when a predator comes within their flight-initiation distance. They can school, pass alarm to neighbours, confuse a striking predator, scatter in a flash expansion, escape at the optimal angle, or hide in a limited number of refuges.</p>
+        <p>Prey flee when a predator comes within their flight-initiation distance. They can school, pass alarm to neighbors, confuse a striking predator, scatter in a flash expansion, escape at the optimal angle, or hide in a limited number of refuges.</p>
       </div>
       <div class="card theme t3">
         <div class="tnum">Measure</div>
         <h3>Functional response</h3>
-        <p>Without behaviour, the model reproduces the mass-action encounter rate. With behaviour, it shows which traits change the attack rate, which change handling time and which change the shape of the curve, such as refuges producing a sigmoid (type III) response.</p>
+        <p>Without behavior, the model reproduces the mass-action encounter rate. With behavior, it shows which traits change the attack rate, which change handling time and which change the shape of the curve, such as refuges producing a sigmoid (type III) response.</p>
       </div>
     </div>
     <p class="muted small-note" style="margin-top:1.2rem">This page runs a JavaScript version of the core rules of the EncounterABM model for exploration and teaching. Results reported in the accompanying manuscript come from the Julia model on <a href="https://github.com/mattwoodstock/EncounterRates" target="_blank" rel="noopener">GitHub</a>, against which this version was checked.</p>
