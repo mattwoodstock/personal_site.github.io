@@ -183,7 +183,7 @@
     return ex * ex + ey * ey + ez * ez <= rc * rc ? dt : -1;
   }
 
-  // ---------- neighbour search (cell list over visible prey) ----------
+  // ---------- neighbor search (cell list over visible prey) ----------
   Sim.prototype.buildCells = function () {
     var p = this.p, n = Math.max(1, Math.floor(p.L / Math.max(p.rAtt, p.vigR, p.rOri)));
     if (this.ncell !== n || !this.cellhead) { this.ncell = n; this.csz = p.L / n; this.cellhead = new Int32Array(n * n * n); }
@@ -198,7 +198,7 @@
     return Math.min(n - 1, Math.floor(x[3 * i] / csz)) + n * (Math.min(n - 1, Math.floor(x[3 * i + 1] / csz)) +
            n * Math.min(n - 1, Math.floor(x[3 * i + 2] / csz)));
   };
-  Sim.prototype.neighbours = function (i, r, f) {
+  Sim.prototype.neighbors = function (i, r, f) {
     var n = this.ncell, csz = this.csz, x = this.xp, L = this.p.L, r2 = r * r;
     var cx = Math.min(n - 1, Math.floor(x[3 * i] / csz)), cy = Math.min(n - 1, Math.floor(x[3 * i + 1] / csz)),
         cz = Math.min(n - 1, Math.floor(x[3 * i + 2] / csz));
@@ -220,7 +220,7 @@
   };
   Sim.prototype.socialHeading = function (i) {
     var p = this.p, e = this.epPrev, rep = [0, 0, 0], nrep = 0, s = [0, 0, 0], nsoc = 0;
-    this.neighbours(i, p.rAtt, function (k, rx, ry, rz, d) {
+    this.neighbors(i, p.rAtt, function (k, rx, ry, rz, d) {
       if (d < p.rRep) { rep[0] -= rx / d; rep[1] -= ry / d; rep[2] -= rz / d; nrep++; }
       else if (d < p.rOri) { s[0] += e[3 * k]; s[1] += e[3 * k + 1]; s[2] += e[3 * k + 2]; nsoc++; }
       else { s[0] += rx / d; s[1] += ry / d; s[2] += rz / d; nsoc++; }
@@ -312,8 +312,8 @@
     for (i = 0; i < NP; i++) {
       if (hd[i] > 0) { hd[i] = Math.max(0, hd[i] - dt); vp[3 * i] = vp[3 * i + 1] = vp[3 * i + 2] = 0; continue; }
       var fleeing = false, dbest = Infinity, jbest = -1, ax = 0, ay = 0, az = 0;
-      if (p.vigG > 0 && rng() < dt / p.vigTau) {        // re-draw vigilance from neighbour count
-        var kv = 0; this.neighbours(i, p.vigR, function () { kv++; });
+      if (p.vigG > 0 && rng() < dt / p.vigTau) {        // re-draw vigilance from neighbor count
+        var kv = 0; this.neighbors(i, p.vigR, function () { kv++; });
         this.vig[i] = rng() < 1 / (1 + p.vigG * kv) ? 1 : 0;
       }
       if (p.evasion !== "none" && Rp > 0 && p.nu > 0 && (this.vig[i] || this.threat[i] > 0)) {
@@ -363,7 +363,7 @@
       }
       if (!fleeing && p.alarm && p.nu > 0) {
         var al = [0, 0, 0], amin = Infinity;
-        this.neighbours(i, p.rOri, function (k2) {
+        this.neighbors(i, p.rOri, function (k2) {
           if (self.fleePrev[k2] && self.agePrev[k2] < p.alarmMemory) {
             al[0] += self.epPrev[3 * k2]; al[1] += self.epPrev[3 * k2 + 1]; al[2] += self.epPrev[3 * k2 + 2];
             if (self.agePrev[k2] < amin) amin = self.agePrev[k2];
