@@ -414,7 +414,7 @@
   window.addEventListener("resize", function () { sizeCanvas(cv); sizeCanvas(fc); plot(); });
 
   // ---------- functional-response sweep ----------
-  var fc = $("fr-canvas"), fctx = fc.getContext("2d"), curves = [];
+  var fc = $("fr-canvas"), fctx = fc.getContext("2d"), curves = [], curveId = 0;
   var PALETTE = ["#0d8794", "#dd6a44", "#0e4d64", "#c9a227", "#8e5bb5", "#3e9d58"];
   var DENS = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2];
   function describe() {
@@ -457,11 +457,12 @@
     }
     function finish() {
       var fit = ES.fitTypeII(out.map(function (q) { return q.n; }), out.map(function (q) { return q.f; }));
-      curves.push({ pts: out, a: fit.a, h: fit.h, label: describe(), color: PALETTE[curves.length % PALETTE.length] });
+      curves.push({ pts: out, a: fit.a, h: fit.h, label: describe(), color: PALETTE[curves.length % PALETTE.length],
+        dims: base.dims, tauH: base.tauH, uz: base.uzCruise, id: ++curveId });
       if (curves.length > 6) curves.shift();
       sweeping = false; $("b-sweep").disabled = false;
       $("fr-status").textContent = "Done. Change a setting and run again to compare.";
-      plot(); table();
+      plot(); table(); scaleMenus(true);
     }
     $("fr-progress").style.width = "0%";
     chunk();
@@ -516,11 +517,125 @@
       tb.appendChild(tr);
     });
   }
+
+  // ---------- scaling to a real fish and to ecosystem-model parameters ----------
+  // Trait relationships fitted to fish databases in the accompanying manuscript (Table 4).
+  var KB = 8.617e-5, T0 = 15;
+  var invkT = function (T) { return 1 / (KB * (T0 + 273.15)) - 1 / (KB * (T + 273.15)); };
+  var LMIN = 1, LMAX = 300;                                   // cm, log slider
+  var toL = function (x) { return LMIN * Math.pow(LMAX / LMIN, x); };
+  var fromL = function (L) { return Math.log(L / LMIN) / Math.log(LMAX / LMIN); };
+  $("s-Lz").value = fromL(40); $("s-Lp").value = fromL(8);
+  function nice(x, d) {
+    if (!isFinite(x)) return "–";
+    var ax = Math.abs(x);
+    if (ax >= 1e5 || (ax > 0 && ax < 1e-3)) return x.toExponential(d === undefined ? 2 : d - 1).replace("e+", "e");
+    var v = +x.toPrecision(d || 3);
+    return v.toLocaleString("en-US", { maximumFractionDigits: 6 });
+  }
+  function scaleMenus(reset) {
+    ["s-curve", "s-ref"].forEach(function (id, k) {
+      var sel = $(id), keep = sel.value; sel.innerHTML = "";
+      curves.forEach(function (c, i) {
+        var o = el("option", { value: c.id }, "Curve " + (i + 1) + ": " + c.label);
+        o.style.color = c.color; sel.appendChild(o);
+      });
+      if (!curves.length) sel.appendChild(el("option", { value: "" }, "no curves yet"));
+      else if (!reset && keep && curves.some(function (c) { return String(c.id) === keep; })) sel.value = keep;
+      else sel.value = String(k === 0 ? curves[curves.length - 1].id : curves[0].id);
+    });
+    scaleUpdate();
+  }
+  function byId(id) { for (var i = 0; i < curves.length; i++) if (String(curves[i].id) === String(id)) return curves[i]; return null; }
+  function convert(c, Lz, Lp, T, kap, linf) {
+    var Lzm = Lz / 100, Lpm = Lp / 100;
+    var Mz = 0.01 * Math.pow(Lz, 3), Mp = 0.01 * Math.pow(Lp, 3), Winf = 0.01 * Math.pow(linf * Lz, 3);
+    var arr = function (E) { return Math.exp(E * invkT(T)); };
+    var U = 7.516 * Math.pow(Lzm, 0.8476) * arr(0.55);                 // burst speed, m/s
+    var R = Math.min(kap * Lpm, 30 * Lzm);                              // detection distance, m
+    var Tu = R / U;                                                     // s per model time unit
+    var vol = c.dims === 3 ? Math.pow(R, 3) : Math.pow(R, 2);
+    var a = c.a * vol / Tu;                                             // m³ (or m²) per s
+    var tc = Math.max(0, c.h - c.tauH) * Tu;                            // chase time per capture, s
+    var th = Math.pow(10, 2.724 - 0.681 * Math.log10(Mz) + 0.637 * Math.log10(Mp)) / arr(0.55);
+    var QB = Math.pow(10, 1.1375 - 0.1177 * Math.log10(Winf) + 0.10065 * invkT(T));
+    var Cmax = QB / 365 * Winf * Math.pow(Mz / Winf, 0.8322);          // g per day
+    var td = 86400 * Mp / Cmax;                                         // meal interval, s
+    var tsStar = td - tc - th, nStar = tsStar > 0 ? 1 / (a * tsStar) : NaN;
+    var b = 0.15165, cap = 7.75;
+    var ms = Math.pow(10, b * Math.min(c.uz * U / Lzm, cap)) - 1, mc = Math.pow(10, b * Math.min(U / Lzm, cap)) - 1;
+    var act = function (k) { return 1 + (ms * tsStar / k + mc * tc) / td; };
+    var heff = Math.max(tc + th, td);
+    var czOpt = Math.min(1, 1 / (b * Math.LN10) / (U / Lzm));          // cost-of-transport optimum
+    return { czOpt: czOpt, Mz: Mz, Mp: Mp, U: U, R: R, Tu: Tu, a: a, tc: tc, th: th, QB: QB, Cmax: Cmax, td: td, nStar: nStar,
+             act1: act(1), act10: act(10), Hn: 1 / (a * heff), forage10: (tsStar / 10 + tc + th) / td,
+             qbmax: td / (tc + th), unit: c.dims === 3 ? "m³" : "m²", dens: c.dims === 3 ? "m⁻³" : "m⁻²" };
+  }
+  function scaleUpdate() {
+    var Lz = toL(+$("s-Lz").value), Lp = toL(+$("s-Lp").value), T = +$("s-T").value, kap = +$("s-k").value, linf = +$("s-Linf").value;
+    if (Lp >= Lz / 1.2) { Lp = Lz / 1.2; $("s-Lp").value = fromL(Lp); }
+    $("o-Lz").textContent = nice(Lz, 3) + " cm"; $("o-Lp").textContent = nice(Lp, 3) + " cm";
+    $("o-T").textContent = T + " °C"; $("o-k").textContent = kap + " prey lengths"; $("o-Linf").textContent = "× " + linf;
+    var tb = $("s-rows"); tb.innerHTML = "";
+    var c = byId($("s-curve").value), r = byId($("s-ref").value);
+    if (!c) { $("s-note").textContent = "Run at least one density sweep above to fill this panel."; return; }
+    var x = convert(c, Lz, Lp, T, kap, linf), y = r ? convert(r, Lz, Lp, T, kap, linf) : null;
+    var same = !r || r === c, rel = function (k) { return same ? NaN : x[k] / y[k]; };
+    $("s-note").textContent = (c.dims !== (r || c).dims ? "The two curves use different habitats, so their ratios mix units. " : "") +
+      (x.nStar !== x.nStar ? "Chasing and handling alone take longer than the meal interval, so this predator cannot meet its ration. " : "") +
+      (same ? "Choose a different reference curve to see availability and vulnerability terms. " : "") +
+      (c.uz > 1.5 * x.czOpt ? "This curve was run with predators searching at " + nice(c.uz, 2) + " of burst speed, but a fish of this size swims most cheaply at about " +
+        nice(x.czOpt, 2) + " of burst speed, so the activity multipliers are high. Set Search speed near that value and sweep again for realistic energetics." : "");
+    var rows = [
+      ["Scale", null],
+      ["Predator and prey mass", nice(x.Mz) + " g, " + nice(x.Mp) + " g"],
+      ["Detection distance R", nice(x.R) + " m", "one model length unit"],
+      ["Burst speed", nice(x.U) + " m s⁻¹", "one time unit = " + nice(x.Tu) + " s"],
+      ["Cheapest search speed", nice(x.czOpt, 2) + " × burst speed", "2.9 body lengths per second; curve used " + nice(c.uz, 2)],
+      ["Functional response in real units", null],
+      ["Attack rate (clearance rate)", nice(x.a * 86400) + " " + x.unit + " d⁻¹"],
+      ["Chase time per capture", nice(x.tc) + " s", "pursuits that fail included"],
+      ["Handling time", nice(x.th) + " s", "fish-eating-fish feeding trials"],
+      ["Ration (Q/B) and meal interval", nice(x.QB) + " yr⁻¹, " + nice(x.td / 3600) + " h"],
+      ["Ecopath with Ecosim and Ecospace", null],
+      ["Prey density to meet Q/B, n*", nice(x.nStar) + " " + x.dens + " (" + nice(x.nStar * x.Mp) + " g " + x.dens + ")"],
+      ["n* relative to reference", nice(rel("nStar")), "how far a vulnerability or foraging-arena term must shift"],
+      ["QBmax/QB allowed by handling", nice(x.qbmax), "large values: digestion, not handling, limits intake"],
+      ["Time spent foraging at 10 n*", nice(100 * x.forage10) + "%", "scope for Ecosim's feeding-time adjustment"],
+      ["Atlantis", null],
+      ["Clearance rate", nice(x.a * 86400) + " " + x.unit + " d⁻¹ per predator"],
+      ["Availability (pPREY multiplier)", nice(rel("a")), "attack rate ÷ reference attack rate"],
+      ["OSMOSE", null],
+      ["Accessibility coefficient", nice(Math.min(1, rel("a"))), "capped at 1"],
+      ["Maximum ingestion rate I_max", nice(x.Cmax * 365 / x.Mz) + " g g⁻¹ yr⁻¹", "3.5 is a common default"],
+      ["mizer, therMizer and FEISTY", null],
+      ["Interaction coefficient θ", nice(Math.min(1, rel("a")))],
+      ["Search-volume coefficient γ (q = 0.8)", nice(x.a * 365 * 86400 / Math.pow(x.Mz, 0.8)) + " " + x.unit + " yr⁻¹ g⁻⁰·⁸"],
+      ["Mass-specific encounter (FEISTY)", nice(x.a * 365 * 86400 / x.Mz) + " " + x.unit + " g⁻¹ yr⁻¹"],
+      ["Maximum intake h (n = 0.83)", nice(x.Cmax * 365 / Math.pow(x.Mz, 0.8322)) + " g⁰·¹⁷ yr⁻¹"],
+      ["Gadget and other type II models", null],
+      ["Half-saturation prey density", nice(x.Hn) + " " + x.dens + " (" + nice(x.Hn * x.Mp) + " g " + x.dens + ")"],
+      ["Half-saturation relative to reference", nice(rel("Hn"))],
+      ["Bioenergetics (Wisconsin-type)", null],
+      ["Activity multiplier ACT at n*", nice(x.act1), "daily metabolism ÷ standard metabolism"],
+      ["Activity multiplier ACT at 10 n*", nice(x.act10)],
+      ["APECOSM", null],
+      ["Visual range and search speed", nice(x.R) + " m, " + nice(c.uz * x.U) + " m s⁻¹"]];
+    rows.forEach(function (q) {
+      var tr = document.createElement("tr");
+      if (q[1] === null) tr.innerHTML = '<th colspan="2">' + q[0] + "</th>";
+      else tr.innerHTML = "<td>" + q[0] + (q[2] ? '<span class="sub">' + q[2] + "</span>" : "") + '</td><td class="num">' + q[1] + "</td>";
+      tb.appendChild(tr);
+    });
+  }
+  ["s-curve", "s-ref", "s-Lz", "s-Lp", "s-T", "s-k", "s-Linf"].forEach(function (id) {
+    $(id).addEventListener("input", scaleUpdate); $(id).addEventListener("change", scaleUpdate);
+  });
   $("b-sweep").addEventListener("click", sweep);
-  $("b-clear").addEventListener("click", function () { curves = []; plot(); table(); });
+  $("b-clear").addEventListener("click", function () { curves = []; plot(); table(); scaleMenus(true); });
 
   buildControls(); reflectAll();
   psel.value = "baseline";
   sizeCanvas(cv); sizeCanvas(fc);
-  newSim(); plot(); loop();
+  newSim(); plot(); scaleMenus(true); loop();
 })();

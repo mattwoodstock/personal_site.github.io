@@ -139,6 +139,35 @@
   </div>
 </section>
 
+<section class="block" id="scale">
+  <div class="shell">
+    <div class="eyebrow">From model units to ecosystem models</div>
+    <h2 class="h2">What would this curve mean for a real fish, and for an ecosystem model?</h2>
+    <p class="lead" style="margin-bottom:1.2rem">The simulator works in model units: lengths in predator detection distances (R) and time in the time a predator needs to cover R at its burst speed. Choose a fitted curve, give the sizes of a predator and its prey and the water temperature, and this panel converts the curve into real units with relationships fitted to fish speed, ration and handling-time data. It then expresses the result as the parameters used by common marine ecosystem models. Compare a behaviour curve against a curve with unaware prey (the reference) to see how prey behaviour changes the availability, vulnerability and accessibility terms those models use.</p>
+    <div class="fr-wrap">
+      <div>
+        <div class="grid sc-in">
+          <div class="ctl"><label for="s-curve">Curve to convert</label><select id="s-curve"></select></div>
+          <div class="ctl"><label for="s-ref">Reference curve (unaware prey)</label><select id="s-ref"></select></div>
+          <div class="ctl"><label for="s-Lz">Predator length</label><output id="o-Lz"></output><input type="range" id="s-Lz" min="0" max="1" step="0.01"><span class="hint">Total length, cm (log scale).</span></div>
+          <div class="ctl"><label for="s-Lp">Prey length</label><output id="o-Lp"></output><input type="range" id="s-Lp" min="0" max="1" step="0.01"><span class="hint">Must be shorter than the predator.</span></div>
+          <div class="ctl"><label for="s-T">Water temperature</label><output id="o-T"></output><input type="range" id="s-T" min="0" max="32" step="0.5" value="15"></div>
+          <div class="ctl"><label for="s-k">Detection distance</label><output id="o-k"></output><input type="range" id="s-k" min="1" max="20" step="0.5" value="5.6"><span class="hint">R in prey lengths (5.6 for clear water, lower in turbid water or at night), capped at 30 predator lengths.</span></div>
+          <div class="ctl"><label for="s-Linf">Predator asymptotic length</label><output id="o-Linf"></output><input type="range" id="s-Linf" min="1" max="3" step="0.05" value="1.5"><span class="hint">As a multiple of current length; sets the ration (Q/B).</span></div>
+        </div>
+        <p class="muted small-note" id="s-note">Run at least one density sweep above to fill this panel.</p>
+      </div>
+      <div>
+        <table class="fr-table sc-table"><tbody id="s-rows"></tbody></table>
+      </div>
+    </div>
+    <details class="sc-how"><summary>How the conversion works</summary>
+      <p>Body mass is 0.01 L³ (g, L in cm), the usual length–weight relationship for fish. Burst speed follows a fit to 99 fish burst-speed records, U = 7.5 L<sup>0.85</sup> (m s⁻¹, L in m), scaled with temperature by an activation energy of 0.55 eV relative to 15 °C. The detection distance R is the multiple you choose of prey length, so one model time unit is R / U seconds, a model attack rate of <em>a</em> becomes <em>a</em> R³ per time unit in open water (R² on a flat bottom) and the chase part of the fitted handling time (h minus the simulator's handling time) becomes seconds. Real handling time comes from a fit to fish-eating-fish feeding trials, and the ration from a fit of Q/B to asymptotic mass and temperature for 98 fish species, with maximum intake scaling with mass to the power 0.83 (gill area). The meal interval is prey mass divided by daily ration. n* is the prey density at which searching, chasing and handling just leave time to eat the ration, and the activity multiplier uses a fit of metabolic rate to swimming speed (cost rises 10<sup>0.15 U</sup> with U in body lengths per second).</p>
+      <p>The ecosystem-model rows follow the accompanying manuscript. Availability, vulnerability, accessibility and interaction coefficients are the attack rate of the chosen curve divided by that of the reference curve. Across 400 fish predator–prey pairs drawn from documented diets, attack rates scaled with prey mass to the power 0.6 (2D) to 0.9 (3D) and hardly at all with predator mass. This gives search-volume exponents of 0.62–0.94 at a fixed size ratio, against 0.8 in mizer. Activation energies were 0.15–0.24 eV for unaware and fleeing prey and near zero for schooling or sheltering prey. Median availabilities relative to unaware prey were 0.8–0.9 for flight, 0.12–0.27 for refuges and 0.04 for schools. The numbers here are for exploration: the browser model is simplified and the trait relationships carry wide scatter.</p>
+    </details>
+  </div>
+</section>
+
 <section class="block">
   <div class="shell">
     <div class="eyebrow">How it works</div>
