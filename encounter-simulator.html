@@ -93,6 +93,7 @@
         <div class="sim-read" aria-live="polite">
           <div><b id="r-f">–</b><span>captures / predator / time unit</span></div>
           <div><b id="r-p">–</b><span>chases ending in capture</span></div>
+          <div><b id="r-lost">–</b><span>chases lost to another predator</span></div>
           <div><b id="r-tp">–</b><span>mean chase length (time units)</span></div>
           <div><b id="r-beta">–</b><span>encounter rate ÷ no-behavior value</span></div>
           <div><b id="r-budget">–</b><span>predator time searching / chasing / handling</span></div>
@@ -101,6 +102,7 @@
           <div><b id="r-T">–</b><span>time units since last change</span></div>
         </div>
         <p class="muted" style="font-size:.8rem;margin:0" id="r-n"></p>
+        <p class="muted" style="font-size:.8rem;margin:.3rem 0 0">A chase counts only while a predator is actually pursuing, not while it rests or merely has prey within its detection distance. The arena holds the number of predators fixed and the prey density fixed, so a smaller arena crowds the predators: more chases end because another predator caught the target first, or because the target was already fleeing another predator. Intake per predator falls far less than chase success, because a prey taken by a rival is still eaten.</p>
 
         <div class="sim-bar" style="margin-top:0">
           <button class="btn ghost" id="b-defaults" title="Switch every mechanism and value back to the suggested defaults">Reset everything to defaults</button>

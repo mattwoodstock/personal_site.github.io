@@ -46,9 +46,10 @@
 
   // per-agent arrays: [name, width, type]
   var PRED_ARRAYS = [["xz", 3], ["ez", 3], ["vz", 3], ["ezo", 3], ["gz", 3], ["ezh", 3], ["hz", 1], ["zr", 1],
-                     ["zb", 1], ["gut", 1], ["epT0", 1], ["epOn", 1, "u8"], ["simg", 1, "i32"]];
+                     ["zb", 1], ["gut", 1], ["epT0", 1], ["epOn", 1, "u8"], ["simg", 1, "i32"],
+                     ["epAct", 1, "u8"], ["tgt", 1, "i32"]];
   var PREY_ARRAYS = [["xp", 3], ["ep", 3], ["vp", 3], ["epo", 3], ["gp", 3], ["epPrev", 3], ["hd", 1],
-                     ["threat", 1], ["pb", 1], ["pr", 1], ["ageNow", 1], ["agePrev", 1],
+                     ["threat", 1], ["pb", 1], ["pr", 1], ["ageNow", 1], ["agePrev", 1], ["capBy", 1, "i32"],
                      ["fleeNow", 1, "u8"], ["fleePrev", 1, "u8"], ["vig", 1, "u8"], ["ptype", 1, "u8"],
                      ["cnext", 1, "i32"]];
   function alloc(type, n) { return type === "u8" ? new Uint8Array(n) : type === "i32" ? new Int32Array(n) : new Float64Array(n); }
@@ -87,7 +88,11 @@
     this.vig[i] = 1; this.ptype[i] = type || 1; this.ageNow[i] = this.agePrev[i] = Infinity;
   };
   Sim.prototype.resetStats = function () {
+    // activeEp/activeSucc: chases in which the predator actually pursued (a resting predator
+    // that merely has prey within R is not chasing); lost: chases that ended because another
+    // predator caught the target first
     this.st = { T: 0, captures: 0, captures2: 0, misses: 0, episodes: 0, successes: 0, tEpisode: 0,
+                activeEp: 0, activeSucc: 0, lost: 0,
                 tSearch: 0, tPursuit: 0, tHandle: 0, preyFlee: 0, preyTime: 0 };
   };
 
@@ -265,8 +270,14 @@
       }
       var dmin = inear >= 0 ? dist[j * NP + inear] : Infinity;
       var hungry = this.gut[j] <= p.gutCap - 1, inrange = demin <= R && hungry;
-      if (inrange && !this.epOn[j]) { this.epOn[j] = 1; this.epT0[j] = t; }
-      else if (!inrange && this.epOn[j]) { this.epOn[j] = 0; st.episodes++; st.tEpisode += t - this.epT0[j]; }
+      var tg = this.tgt[j] - 1;
+      var lost = this.epOn[j] && tg >= 0 && this.capBy[tg] > 0 && this.capBy[tg] !== j + 1;
+      if (inrange && !this.epOn[j]) { this.epOn[j] = 1; this.epT0[j] = t; this.epAct[j] = 0; }
+      else if (!inrange && this.epOn[j]) {
+        this.epOn[j] = 0; st.episodes++; st.tEpisode += t - this.epT0[j];
+        if (this.epAct[j]) { st.activeEp++; if (lost) st.lost++; }
+      }
+      this.tgt[j] = inrange ? inear + 1 : 0;
       if (this.epOn[j]) st.tPursuit += dt; else st.tSearch += dt;
       var chasing = p.pursuit && inrange && dmin > 0 && zr[j] <= 0;
       if (chasing) {
@@ -274,6 +285,7 @@
         if (this.zb[j] > p.burstZ) { chasing = false; zr[j] = p.restZ; this.zb[j] = 0; }
       } else this.zb[j] = 0;
       if (zr[j] > 0) zr[j] = Math.max(0, zr[j] - dt);
+      if (chasing) this.epAct[j] = 1;
       if (chasing) {
         var qq = 3 * (j * NP + inear), tx = D[qq], ty = D[qq + 1], tz = D[qq + 2];
         if (p.intercept) {                  // aim at the predicted interception point
@@ -373,7 +385,8 @@
         if (an > 0) { fleeing = true; this.ageNow[i] = amin + dt; ep[3 * i] = al[0] / an; ep[3 * i + 1] = al[1] / an; ep[3 * i + 2] = al[2] / an; }
       }
       if (social) { this.fleeNow[i] = fleeing ? 1 : 0; if (fleeing && this.threat[i] > 0) this.ageNow[i] = 0; }
-      var newThreat = this.threat[i] > 0 && this.threat[i] <= dt * 1.0001;
+      // the refuge draw happens on the step when flight begins, after any reaction delay
+      var newThreat = this.threat[i] > 0 && this.threat[i] - dt < Math.max(p.reactDelay, 1e-4 * dt);
       var hide = fleeing && ((p.refugeSlots > 0 && nhid < p.refugeSlots) ||
                  (p.refugeSlots === 0 && p.refugeFrac > 0 && newThreat && rng() < p.refugeFrac));
       if (hide) { hd[i] = p.refugeTime; nhid++; vp[3 * i] = vp[3 * i + 1] = vp[3 * i + 2] = 0; st.preyTime += dt; st.preyFlee += dt; continue; }
@@ -424,6 +437,7 @@
     }
     cand.sort(function (a, b) { return a[0] - b[0]; });
     var capP = new Uint8Array(NP), capZ = new Uint8Array(NZ), missZ = new Uint8Array(NZ);
+    this.capBy.fill(0);
     for (k = 0; k < cand.length; k++) {
       var c = cand[k], s5 = c[0], jj = c[1], ii = c[2];
       if (capP[ii] || capZ[jj] || missZ[jj]) continue;
@@ -443,12 +457,15 @@
         this.flashes.push({ x: xp[3 * ii], y: xp[3 * ii + 1], kind: "miss", age: 0 });
         continue;
       }
-      capP[ii] = 1; capZ[jj] = 1;
+      capP[ii] = 1; capZ[jj] = 1; this.capBy[ii] = jj + 1;
       for (var m = 0; m < 3; m++) { xz[3 * jj + m] = ((xz[3 * jj + m] + vz[3 * jj + m] * s5) % L + L) % L; vz[3 * jj + m] = 0; }
       hz[jj] = p.tauH + dt; this.gut[jj] += 1; this.simg[jj] = this.ptype[ii];
       st.captures++; if (this.ptype[ii] === 2) st.captures2++;
       this.flashes.push({ x: xp[3 * ii], y: xp[3 * ii + 1], kind: "capture", age: 0 });
-      if (this.epOn[jj]) { st.episodes++; st.successes++; st.tEpisode += t - this.epT0[jj] + s5; this.epOn[jj] = 0; }
+      if (this.epOn[jj]) {
+        st.episodes++; st.successes++; st.tEpisode += t - this.epT0[jj] + s5; this.epOn[jj] = 0;
+        if (this.epAct[jj]) { st.activeEp++; st.activeSucc++; }
+      }
     }
 
     // ----- move -----
@@ -485,7 +502,8 @@
     var ubar = u >= v ? (v * v + 3 * u * u) / (3 * u) : (u * u + 3 * v * v) / (3 * v);
     return {
       n: n, f: st.captures / (NZ * T), captures: st.captures, captures2: st.captures2, misses: st.misses,
-      pCapture: st.episodes ? st.successes / st.episodes : NaN,
+      pCapture: st.activeEp ? st.activeSucc / st.activeEp : NaN,
+      lostShare: st.activeEp ? st.lost / st.activeEp : NaN,
       tPursuit: st.episodes ? st.tEpisode / st.episodes : NaN,
       encounterKernel: lam / n, massAction: p.dims === 2 ? 2 * p.R * ubar : Math.PI * p.R * p.R * ubar,
       fracSearch: st.tSearch / tot, fracPursuit: st.tPursuit / tot, fracHandle: st.tHandle / tot,

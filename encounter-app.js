@@ -407,6 +407,7 @@
     var r = sim.summary(), pct = function (v) { return isFinite(v) ? Math.round(100 * v) + "%" : "–"; };
     $("r-f").textContent = r.T > 1 ? r.f.toFixed(3) : "–";
     $("r-p").textContent = pct(r.pCapture);
+    $("r-lost").textContent = pct(r.lostShare);
     $("r-tp").textContent = isFinite(r.tPursuit) ? r.tPursuit.toFixed(2) : "–";
     $("r-beta").textContent = isFinite(r.encounterKernel) && r.T > 5 && r.n > 0 ? (r.encounterKernel / r.massAction).toFixed(2) : "–";
     $("r-budget").textContent = pct(r.fracSearch) + " / " + pct(r.fracPursuit) + " / " + pct(r.fracHandle);
