@@ -464,7 +464,7 @@
       this.flashes.push({ x: xp[3 * ii], y: xp[3 * ii + 1], kind: "capture", age: 0 });
       if (this.epOn[jj]) {
         st.episodes++; st.successes++; st.tEpisode += t - this.epT0[jj] + s5; this.epOn[jj] = 0;
-        if (this.epAct[jj]) { st.activeEp++; st.activeSucc++; }
+        st.activeEp++; st.activeSucc++;   // a capture always counts as a chase
       }
     }
 
